@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>háček: type without accents, they come back</title>
+<meta name="description" content="A tiny neural network puts the accents back while you type. In your browser, offline, about one megabyte per language.">
+<meta property="og:title" content="háček: type without accents, they come back">
+<meta property="og:description" content="toi khong biet becomes tôi không biết while you type. In your browser, offline, about one megabyte.">
+<meta property="og:image" content="docs/social.png">
+<meta name="theme-color" content="#c4e5d4">
+<link rel="icon" href="page/icon.svg" type="image/svg+xml">
+<link rel="preload" href="page/fonts/text.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="page/fonts/letters.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="page/fonts/marks.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="page/page.css">
+</head>
+<body>
+<header>
+  <a class="name" href="#top" aria-label="hacek"><span class="two" aria-hidden="true"><span class="letters">háček</span><span class="marks">háček</span></span></a>
+  <p>Type without accents. <b>They come back.</b></p>
+  <a class="code" href="https://github.com/abdulashahbaz/hacek">Code on GitHub</a>
+</header>
+
+<main id="top">
+  <section class="write" aria-label="Try it">
+    <div class="langs" role="radiogroup" aria-label="Language"></div>
+    <div class="sheet">
+      <div class="mirror" aria-hidden="true"><div class="letters"></div><div class="marks"></div></div>
+      <textarea id="field" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+        aria-label="Type here without accents"></textarea>
+    </div>
+    <div class="bar">
+      <button class="main" id="copy">Copy the text</button>
+      <button id="clear">Clear</button>
+      <button id="example">Another example</button>
+      <p id="state" role="status"></p>
+    </div>
+    <div class="forms" hidden role="dialog" aria-label="Other ways to write this word"></div>
+  </section>
+
+  <section class="say" id="numbers">
+    <h2>How often is it right?</h2>
+    <div class="results"></div>
+  </section>
+
+  <section class="say">
+    <h2>What it will never do</h2>
+    <p>The network does not write text. For each letter it picks one of the forms that letter can have: <b>a</b> may become
+      <b>ạ</b>, never <b>o</b>. So it cannot add a word, drop a word or change what you said. Accents you type yourself, web and mail
+      addresses, names with @ and code stay as they are.</p>
+    <p>Nothing you type leaves this page. After the first visit to a language it also works without a connection for as long as the page stays open.</p>
+  </section>
+
+  <section class="say">
+    <h2>Put it on your own text field</h2>
+    <pre><code id="snippet"></code></pre>
+    <p>No dependencies. The code is <span id="codesize">small</span>, each language is one file. A word that is still being typed is left alone,
+      the last three words may still change, everything before them is settled.</p>
+  </section>
+
+  <section class="say">
+    <h2>Train your own</h2>
+    <p>Every model here was trained on one RTX 3060 Ti with 8 GB. <span id="trained"></span> To add a language, write its accented letters into one line and run three commands.</p>
+    <pre><code>python train/data.py vi
+python train/train.py vi
+python train/export.py vi</code></pre>
+  </section>
+
+  <section class="say last">
+    <h2>Where it goes wrong</h2>
+    <p>Some words are written the same without accents and both fit the sentence. Rare names are guesses. <b>No native speaker has checked
+      these models yet</b>: the numbers come from comparing with text that people wrote. If you speak one of these languages,
+      <a id="report" href="https://github.com/abdulashahbaz/hacek/issues/new">tell us what is wrong</a>. Tap any word to see its other forms.</p>
+    <p class="small">Trained on Wikipedia articles and talk pages, by their authors, CC BY-SA 4.0. Everyday test sentences from Tatoeba, CC BY 2.0 FR.
+      Letters: Bricolage Grotesque by Mathieu Triay, SIL Open Font License. Code: MIT.</p>
+  </section>
+</main>
+<script type="module" src="page/page.js"></script>
+</body>
+</html>

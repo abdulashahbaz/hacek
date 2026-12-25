@@ -1,0 +1,170 @@
+import { attach, isLetter, load } from "../src/hacek.js";
+import { RESULTS } from "./results.js";
+
+const $ = (s) => document.querySelector(s);
+const field = $("#field"), sheet = $(".sheet"), letters = $(".mirror .letters"), marks = $(".mirror .marks");
+const state = $("#state"), forms = $(".forms");
+
+const EXAMPLES = {
+  vi: ["toi khong biet tieng Viet", "hom nay troi dep qua, minh di uong ca phe nhe", "ban an com chua? toi doi bung qua"],
+  cs: ["prilis zlutoucky kun upel dabelske ody", "dekuji, uvidime se zitra vecer", "muzes mi prosim rict, kde je nadrazi?"],
+  pl: ["dziekuje, zadzwonie pozniej", "zolty zolw zjadl sledzia", "czy mozesz mi pomoc? jestem na dworcu"],
+  ro: ["multumesc, ne vedem maine dimineata", "stiu ca iti place cafeaua fara zahar", "in fata casei este o gradina frumoasa"],
+  hu: ["koszonom szepen, holnap talalkozunk", "nem tudom, hol van a kulcsom", "arvizturo tukorfurogep"],
+  tr: ["bugun hava cok guzel, disari cikalim mi", "tesekkur ederim, yarin gorusuruz", "Istanbulda yasiyorum ama Izmirliyim"],
+  fr: ["la ou il a mange, le garcon etait tres decu", "j'ai deja recu ta lettre, a bientot", "ou est passe le the que j'ai prepare?"],
+  es: ["manana sera otro dia, el nino esta aqui", "si, ya se que tu no estas en tu casa", "cuantos anos tienes? yo cumpli treinta"],
+  pt: ["amanha nao vou trabalhar, voce vem?", "a minha irma esta na praca com as criancas", "obrigado, ate logo, foi otimo"],
+};
+const langs = Object.keys(RESULTS);
+const models = {};
+let lang = "", handle = null, shown = 0, demo = 0, before = [];
+
+// ---- languages ----
+for (const l of langs) {
+  const b = document.createElement("button");
+  b.type = "button"; b.role = "radio"; b.lang = l; b.dataset.lang = l; b.textContent = RESULTS[l].name;
+  b.onclick = () => { stopDemo(); choose(l).then(() => (field.value ? 0 : play())); };
+  $(".langs").append(b);
+}
+
+function choose(l) {
+  lang = l;
+  document.documentElement.dataset.lang = l;
+  for (const b of document.querySelectorAll(".langs button")) b.setAttribute("aria-checked", b.dataset.lang === l);
+  try { history.replaceState(null, "", `#${l}`); } catch { /* some embeds forbid it */ }
+  $("#snippet").textContent = `<script type="module">
+  import { attach } from "https://cdn.jsdelivr.net/gh/abdulashahbaz/hacek/src/hacek.js";
+  attach("textarea", "${l}");
+</script>`;
+  $("#report").href = report(`Mistakes in ${RESULTS[l].name}`, "What I typed:\n\nWhat came out:\n\nWhat it should be:\n");
+  return ready(l);
+}
+
+async function ready(l) {
+  if (!models[l]) {
+    state.textContent = `Loading ${RESULTS[l].name}, ${RESULTS[l].mb} MB`;
+    models[l] = load(l);
+    models[l].catch(() => delete models[l]);
+  }
+  let h;
+  try { h = await models[l]; } catch { state.textContent = "The language could not be loaded. Check the connection and choose it again."; return; }
+  if (lang !== l) return;
+  // another language reads the letters again from the start
+  const plain = handle ? before.h.strip(field.value) : field.value;
+  handle?.detach();
+  field.value = plain;
+  field.lang = l;
+  before = { text: "", who: [], h };
+  handle = attach(field, h, { onchange: draw });
+  if (!field.value) draw({ text: "", who: [], open: [0, 0] });
+  state.textContent = `${RESULTS[l].mb} MB, on your device. Nothing is sent.`;
+}
+
+// ---- drawing: letters below, accents on top ----
+function draw({ text, who, open }) {
+  const end = text.endsWith("\n") || !text ? "\u200b" : "";
+  letters.textContent = text + end;
+  sheet.classList.toggle("long", text.length > 150);
+  const out = document.createDocumentFragment();
+  let run = "", n = 0;
+  // where does the old text line up with the new one? accents that were there already do not fall again
+  let a = 0, z = 0;
+  const old = before.text, max = Math.min(old.length, text.length);
+  while (a < max && old[a] === text[a]) a++;
+  while (z < max - a && old[old.length - 1 - z] === text[text.length - 1 - z]) z++;
+  const was = (i) => (i < old.length && old.length === text.length ? old[i] : i < a ? old[i] : i >= text.length - z ? old[i - text.length + old.length] : "");
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (before.h.plain.has(c) || (lang === "tr" && c === "ı")) {
+      out.append(run); run = "";
+      const el = document.createElement("i");
+      el.textContent = c;
+      if (who[i] !== 1) el.className = "own";
+      else {
+        if (i >= open[0] && i < open[1]) el.className = "wet";
+        if (was(i) !== c) { el.classList.add("new"); el.style.setProperty("--n", Math.min(n++, 24)); }
+      }
+      out.append(el);
+    } else run += c;
+  }
+  out.append(run + end);
+  marks.replaceChildren(out);
+  before.text = text; before.who = who;
+  forms.hidden = true;
+}
+
+// ---- the page shows what it does until somebody touches it ----
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function play(text = EXAMPLES[lang][shown++ % EXAMPLES[lang].length]) {
+  const me = ++demo;
+  field.value = "";
+  field.dispatchEvent(new Event("input"));
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  for (const c of text) {
+    if (me !== demo) return;
+    field.setRangeText(c, field.value.length, field.value.length, "end");
+    field.dispatchEvent(new Event("input"));
+    if (!calm) await wait(c === " " ? 130 : 55 + Math.random() * 50);
+  }
+  if (me === demo) handle.flush();
+}
+function stopDemo() { demo++; }
+
+field.addEventListener("pointerdown", stopDemo);
+field.addEventListener("keydown", stopDemo);
+$("#example").onclick = () => { stopDemo(); handle && play(); };
+$("#clear").onclick = () => { stopDemo(); field.value = ""; field.dispatchEvent(new Event("input")); field.focus(); };
+$("#copy").onclick = async () => {
+  handle?.flush();
+  try { await navigator.clipboard.writeText(field.value); }
+  catch { field.select(); document.execCommand("copy"); }
+  $("#copy").textContent = "Copied";
+  setTimeout(() => ($("#copy").textContent = "Copy the text"), 1400);
+};
+
+// ---- tap a word to see its other forms ----
+const report = (title, body) => `https://github.com/abdulashahbaz/hacek/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
+field.addEventListener("click", () => {
+  forms.hidden = true;
+  const t = field.value;
+  let a = field.selectionStart, b = a;
+  if (field.selectionEnd !== a || !handle) return;
+  while (a > 0 && isLetter(t[a - 1])) a--;
+  while (b < t.length && isLetter(t[b])) b++;
+  if (b - a < 1 || b === t.length && field.selectionStart === b) return;
+  const word = t.slice(a, b), h = before.h;
+  const list = h.alternatives(t, a, b, 5).map((x) => x.word);
+  const plain = h.strip(word);
+  const all = [...new Set([...list, plain])].filter((w) => w !== word).slice(0, 5);
+  if (!all.length) return;
+  forms.replaceChildren(...all.map((w) => {
+    const el = document.createElement("button");
+    el.type = "button"; el.textContent = w; el.lang = lang;
+    el.onclick = () => { handle.choose(a, w); forms.hidden = true; };
+    return el;
+  }));
+  const link = document.createElement("a");
+  link.textContent = "Report a mistake"; link.target = "_blank"; link.rel = "noopener";
+  link.href = report(`${RESULTS[lang].name}: ${word}`, `The page wrote "${word}". It should be:\n\nThe sentence (only if you want to share it):\n`);
+  forms.append(link);
+  // place it under the word, using the drawn letters to find the spot
+  const range = document.createRange(), node = letters.firstChild;
+  range.setStart(node, a); range.setEnd(node, b);
+  const r = range.getBoundingClientRect(), home = $(".write").getBoundingClientRect();
+  forms.hidden = false;
+  forms.style.top = `${r.bottom - home.top + 4}px`;
+  forms.style.left = `${Math.max(0, Math.min(r.left - home.left, home.width - forms.offsetWidth))}px`;
+});
+addEventListener("keydown", (e) => { if (e.key === "Escape") forms.hidden = true; });
+addEventListener("pointerdown", (e) => { if (!forms.contains(e.target) && e.target !== field) forms.hidden = true; });
+
+// ---- numbers ----
+function numbers() {
+  const max = 100;
+  $(".results").innerHTML = "";
+}
+numbers();
+
+const wanted = location.hash.slice(1);
+choose(langs.includes(wanted) ? wanted : "vi").then(() => { if (!field.value) play(); });

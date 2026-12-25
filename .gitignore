@@ -1,0 +1,9 @@
+.venv/
+.cache/
+data/
+runs/
+node_modules/
+__pycache__/
+*.pt
+*.log
+.DS_Store

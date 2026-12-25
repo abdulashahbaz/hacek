@@ -1,0 +1,23 @@
+{
+  "name": "hacek",
+  "version": "0.1.0",
+  "description": "Type without accents. They come back.",
+  "type": "module",
+  "main": "src/hacek.js",
+  "exports": {
+    ".": "./src/hacek.js",
+    "./models/*": "./models/*"
+  },
+  "files": [
+    "src",
+    "models"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "build": "node tools/build-kernel.mjs"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "assemblyscript": "^0.28.21"
+  }
+}

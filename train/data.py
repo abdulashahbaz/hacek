@@ -4,8 +4,8 @@
     python data.py vi --mb 300     less text, faster
 
 Writes to data/<lang>/:
-    articles.x.bin  talk.x.bin   what the network reads, one byte per character
-    articles.y.bin  talk.y.bin   the right answers
+    articles.x.bin  talk.x.bin  books.x.bin   what the network reads, one byte per character
+    articles.y.bin  talk.y.bin  books.y.bin   the right answers
     dev.txt  test.txt          whole Wikipedia articles kept out of training
     tatoeba.txt                everyday sentences, never used for training
     lindat.txt                 the published test set of Naplava et al. 2018
@@ -26,7 +26,8 @@ from letters import LANGUAGES, Alphabet, clean
 DATA = Path(__file__).resolve().parent.parent / "data"
 FINEWIKI = "https://huggingface.co/datasets/HuggingFaceFW/finewiki/resolve/main/data/{l}wiki/000_{n:05d}.parquet"
 FINEWIKI_LIST = "https://huggingface.co/api/datasets/HuggingFaceFW/finewiki/tree/main/data/{l}wiki"
-TALK = "https://dumps.wikimedia.org/other/mediawiki_content_current/{l}wiki/"
+DUMPS = "https://dumps.wikimedia.org/other/mediawiki_content_current/{p}/"
+SISTERS = ("wikisource", "wikiquote", "wikibooks", "wikivoyage")
 TATOEBA = "https://downloads.tatoeba.org/exports/per_language/{i}/{i}_sentences.tsv.bz2"
 LINDAT = "https://lindat.mff.cuni.cz/repository/server/api/core/bitstreams/{u}/content"
 LINDAT_IDS = {
@@ -80,13 +81,14 @@ SKELETON = re.compile(r"\b[^\W\d_]*[A-ZÀ-ÖØ-ÞĀ-Ž][\w'’-]*|\d+", re.U)
 class Filter:
     """Keeps running text in the right language and thins out robot-written stubs."""
 
-    def __init__(self, ab):
+    def __init__(self, ab, shortest=25):
+        self.shortest = shortest
         self.ab, self.skeletons, self.seen = ab, {}, set()
 
     def __call__(self, line):
         line = re.sub(r"^\s*(?:[-*#>:;]+|\d+\.)\s+", "", line).strip()
         n = len(line)
-        if n < 25 or line[0] == "|" or "|" in line[:200] and line.count("|") > 2:
+        if n < self.shortest or line[0] == "|" or "|" in line[:200] and line.count("|") > 2:
             return None
         letters = sum(c.isalpha() for c in line)
         if letters < 0.65 * n:
@@ -158,17 +160,19 @@ def strip_wikitext(s):
     return lines
 
 
-def talk_pages(ab, max_bytes):
-    root = TALK.format(l=ab.lang)
+def pages(project, wanted, max_bytes, most_files=3):
+    """(page id, text) of one Wikimedia project, for the namespaces that `wanted` accepts."""
+    root = DUMPS.format(p=project)
     dates = re.findall(r'href="(\d{4}-\d\d-\d\d)/"', requests.get(root, headers=AGENT, timeout=60).text)
+    parts = []
     for date in sorted(dates, reverse=True):
-        root = TALK.format(l=ab.lang) + date + "/xml/bzip2/"
+        root = DUMPS.format(p=project) + date + "/xml/bzip2/"
         parts = re.findall(r'href="([^"]*-p\d+p\d+\.xml\.bz2)"', requests.get(root, headers=AGENT, timeout=60).text)
         parts.sort(key=lambda n: int(re.search(r"-p(\d+)p", n)[1]))
         if parts:
             break
     got = 0
-    for part in parts[:3]:
+    for part in parts[:most_files]:
         r = requests.get(root + part, headers=AGENT, stream=True, timeout=120)
         r.raise_for_status()
         dec, buf = bz2.BZ2Decompressor(), b""
@@ -178,12 +182,11 @@ def talk_pages(ab, max_bytes):
                 chunk = dec.unused_data if dec.eof else b""
                 if dec.eof:
                     dec = bz2.BZ2Decompressor()
-            pages = buf.split(b"</page>")
-            buf = pages.pop()
-            for page in pages:
+            done = buf.split(b"</page>")
+            buf = done.pop()
+            for page in done:
                 m = re.search(rb"<ns>(\d+)</ns>\s*<id>(\d+)</id>", page)
-                # odd numbers are talk pages, 4 is the project's own meeting place
-                if not m or not (int(m[1]) % 2 or int(m[1]) == 4):
+                if not m or not wanted(int(m[1])):
                     continue
                 t = re.search(rb"<text[^>]*>(.*?)</text>", page, re.S)
                 if t:
@@ -192,6 +195,18 @@ def talk_pages(ab, max_bytes):
                     yield int(m[2]), text
             if got > max_bytes:
                 return
+
+
+def talk_pages(ab, max_bytes):
+    # odd numbers are talk pages, 4 is the project's own meeting place
+    return pages(ab.lang + "wiki", lambda ns: ns % 2 == 1 or ns == 4, max_bytes)
+
+
+def books(ab, max_bytes):
+    """Novels, plays, quotes, manuals, travel guides: the smaller sisters of Wikipedia, same licence."""
+    for sister in SISTERS:
+        # 0 are the works themselves, 104 the scanned pages of Wikisource they are made of
+        yield from pages(ab.lang + sister, lambda ns: ns in (0, 104), max_bytes)
 
 
 # ---------- putting it together --------------------------------------------------
@@ -230,7 +245,7 @@ def held_out(ab, folder):
     return guard
 
 
-def build(lang, mb, talk_mb):
+def build(lang, mb, talk_mb, books_mb):
     ab = Alphabet(lang)
     folder = DATA / lang
     folder.mkdir(parents=True, exist_ok=True)
@@ -267,17 +282,20 @@ def build(lang, mb, talk_mb):
                     break
         w.close()
         say(lang, "articles done", count, f"{w.n / 1e6:.0f}M characters")
-    if talk_mb:
-        w, pages = Writer(ab, folder, "talk"), 0
-        for pid, text in talk_pages(ab, talk_mb * 4 * 10**6):
+    for name, source, most in (("talk", talk_pages, talk_mb), ("books", books, books_mb)):
+        if not most:
+            continue
+        keep.shortest = 25 if name == "talk" else 12        # dialogue has short lines
+        w, count = Writer(ab, folder, name), 0
+        for pid, text in source(ab, most * 4 * 10**6):
             lines = usable(text)
             if lines and not leaks(lines):
-                pages += 1
+                count += 1
                 w.add("\n".join(lines))
-            if w.n > talk_mb * 10**6:
+            if w.n > most * 10**6:
                 break
         w.close()
-        say(lang, "talk pages done", pages, f"{w.n / 1e6:.0f}M characters")
+        say(lang, name, "done", count, "pages", f"{w.n / 1e6:.0f}M characters")
 
 
 if __name__ == "__main__":
@@ -286,6 +304,7 @@ if __name__ == "__main__":
     p.add_argument("langs", nargs="+", choices=list(LANGUAGES))
     p.add_argument("--mb", type=int, default=250, help="million characters of articles")
     p.add_argument("--talk-mb", type=int, default=45, help="million characters of talk pages")
+    p.add_argument("--books-mb", type=int, default=0, help="million characters from Wikisource, Wikiquote, Wikibooks and Wikivoyage")
     a = p.parse_args()
     for l in a.langs:
-        build(l, a.mb, a.talk_mb)
+        build(l, a.mb, a.talk_mb, a.books_mb)

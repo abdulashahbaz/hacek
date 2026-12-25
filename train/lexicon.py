@@ -34,7 +34,7 @@ def decode_tables(ab):
     return plain, full
 
 
-def count_words(ab, names=("articles", "talk"), chunk=20_000_000):
+def count_words(ab, names=("articles", "talk", "books"), chunk=20_000_000):
     plain, full = decode_tables(ab)
     counts = Counter()
     for name in names:

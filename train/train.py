@@ -71,8 +71,8 @@ def main():
     p.add_argument("--lr", type=float, default=3e-3)
     p.add_argument("--drop", type=float, default=0.0)
     p.add_argument("--run", default="")
-    p.add_argument("--talk", type=float, default=0.3, help="share of every batch that comes from talk pages")
-    p.add_argument("--short", type=float, default=0.0, help="share of the samples cut to one short text")
+    p.add_argument("--mix", default="articles 5 talk 3 books 2", help="how much of every batch comes from which text")
+    p.add_argument("--short", type=float, default=0.2, help="share of the samples cut to one short text")
     p.add_argument("--shape", default="", help='for example "3,3 6,4 12,6"')
     p.add_argument("--gpu-gb", type=float, default=4.0, help="never use more graphics memory than this")
     a = p.parse_args()
@@ -90,15 +90,18 @@ def main():
     folder.mkdir(parents=True, exist_ok=True)
     # in memory, because random reads from a hard disk are a hundred times slower than the training
     data = ROOT / "data" / a.lang
-    parts = [(np.fromfile(data / f"{n}.x.bin", np.uint8), np.fromfile(data / f"{n}.y.bin", np.uint8), share)
-             for n, share in (("articles", 1 - a.talk), ("talk", a.talk)) if share > 0 and (data / f"{n}.x.bin").exists()]
+    mix = a.mix.split()
+    mix = {n: float(share) for n, share in zip(mix[::2], mix[1::2]) if (data / f"{n}.x.bin").exists()}
+    parts = [(np.fromfile(data / f"{n}.x.bin", np.uint8), np.fromfile(data / f"{n}.y.bin", np.uint8), share / sum(mix.values()))
+             for n, share in mix.items()]
     watch = {"articles": dev_articles(ab)}
-    if len(parts) > 1:           # the first talk pages are kept for watching, too
-        tx, ty, share = parts[1]
+    if "talk" in mix:            # the first talk pages are kept for watching, too
+        nr = list(mix).index("talk")
+        tx, ty, share = parts[nr]
         watch["talk"] = (tx[:DEV], ty[:DEV], np.ones(DEV, bool))
         sx, sy = sentences(tx[:DEV], ty[:DEV])
         watch["short"] = (sx, sy, np.ones(len(sx), bool))
-        parts[1] = (tx[DEV:], ty[DEV:], share)
+        parts[nr] = (tx[DEV:], ty[DEV:], share)
 
     net = Net(ab.valid, a.d, a.h, shape).to(device)
     params = sum(q.numel() for q in net.parameters())

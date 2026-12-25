@@ -18,7 +18,7 @@ const EXAMPLES = {
 };
 const langs = Object.keys(RESULTS);
 const models = {};
-let lang = "", handle = null, shown = 0, demo = 0, before = [];
+let lang = "", handle = null, shown = 0, demo = 0, before = { text: "", who: [], h: null };
 
 // ---- languages ----
 for (const l of langs) {
@@ -76,7 +76,7 @@ function draw({ text, who, open }) {
   const was = (i) => (i < old.length && old.length === text.length ? old[i] : i < a ? old[i] : i >= text.length - z ? old[i - text.length + old.length] : "");
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
-    if (before.h.plain.has(c) || (lang === "tr" && c === "ı")) {
+    if ((before.h.plain.get(c) ?? c) !== c) {
       out.append(run); run = "";
       const el = document.createElement("i");
       el.textContent = c;
@@ -90,8 +90,8 @@ function draw({ text, who, open }) {
   }
   out.append(run + end);
   marks.replaceChildren(out);
+  if (before.text !== text) forms.hidden = true;
   before.text = text; before.who = who;
-  forms.hidden = true;
 }
 
 // ---- the page shows what it does until somebody touches it ----
@@ -156,15 +156,26 @@ field.addEventListener("click", () => {
   forms.style.top = `${r.bottom - home.top + 4}px`;
   forms.style.left = `${Math.max(0, Math.min(r.left - home.left, home.width - forms.offsetWidth))}px`;
 });
+forms.addEventListener("mousedown", (e) => e.preventDefault());      // the field keeps the focus, and phones their keyboard
 addEventListener("keydown", (e) => { if (e.key === "Escape") forms.hidden = true; });
 addEventListener("pointerdown", (e) => { if (!forms.contains(e.target) && e.target !== field) forms.hidden = true; });
 
-// ---- numbers ----
-function numbers() {
-  const max = 100;
-  $(".results").innerHTML = "";
+// ---- numbers: how many of 100 words come out wrong ----
+const KINDS = { everyday: "Everyday sentences", wiki: "Wikipedia articles" };
+function numbers(kind) {
+  const cell = (wrong, cls) => `<td class="${cls}"><span style="--w:${wrong}"></span>${wrong.toFixed(1)}</td>`;
+  const rows = langs.filter((l) => RESULTS[l][kind]).map((l) => {
+    const r = RESULTS[l][kind];
+    return `<tr><th scope="row" lang="${l}">${RESULTS[l].name}</th>${cell(100 - r.nothing, "a")}${cell(100 - r.lexicon, "b")}${cell(100 - r.hacek, "c")}</tr>`;
+  }).join("");
+  $(".results").innerHTML = `<p>Wrong words out of 100, in text the network has never seen.</p>
+    <div class="kinds" role="group" aria-label="Kind of text">${Object.entries(KINDS).map(([k, t]) => `<button type="button" data-kind="${k}" aria-pressed="${k === kind}">${t}</button>`).join("")}</div>
+    <table><thead><tr><td></td><th scope="col">typed without accents</th><th scope="col">each word in its most frequent form</th><th scope="col">háček</th></tr></thead><tbody>${rows}</tbody></table>`;
+  for (const b of document.querySelectorAll(".kinds button")) b.onclick = () => numbers(b.dataset.kind);
 }
-numbers();
+numbers("everyday");
+const minutes = langs.map((l) => RESULTS[l].minutes).filter(Boolean);
+if (minutes.length) $("#trained").textContent = `Each one took ${Math.round(Math.max(...minutes))} minutes.`;
 
 const wanted = location.hash.slice(1);
 choose(langs.includes(wanted) ? wanted : "vi").then(() => { if (!field.value) play(); });

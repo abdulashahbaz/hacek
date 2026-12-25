@@ -285,7 +285,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("langs", nargs="+", choices=list(LANGUAGES))
     p.add_argument("--mb", type=int, default=250, help="million characters of articles")
-    p.add_argument("--talk-mb", type=int, default=40, help="million characters of talk pages")
+    p.add_argument("--talk-mb", type=int, default=45, help="million characters of talk pages")
     a = p.parse_args()
     for l in a.langs:
         build(l, a.mb, a.talk_mb)

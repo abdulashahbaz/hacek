@@ -7,6 +7,7 @@
 import { Hacek, isLetter, load } from "./hacek.js";
 
 const BY_HACEK = 1, BY_PERSON = 2;
+const SLICE = 240;       // a long paste is worked through in pieces of this size, so the page never stands still
 
 /**
  * @param {HTMLTextAreaElement|HTMLInputElement|string} field the field, or a selector
@@ -20,6 +21,7 @@ export function attach(field, hacek, options = {}) {
   if (!field || !("setRangeText" in field)) throw new Error("hacek: attach() needs a textarea or a text input");
   const { look = 3, pause = 700, onchange } = options;
   let text = field.value, who = new Uint8Array(text.length), busy = false, timer = 0, removed = null, open = [0, 0];
+  let waiting = null, soon = 0;       // the part of a long paste that is still to do
 
   const plain = (ch) => hacek.plain.get(ch) ?? ch;
   const wordStart = (t, i) => { while (i > 0 && isLetter(t[i - 1])) i--; return i; };
@@ -57,13 +59,33 @@ export function attach(field, hacek, options = {}) {
       if (next[i] !== BY_PERSON || plain(now[i]) === now[i]) continue;
       next.fill(BY_PERSON, wordStart(now, i), wordEnd(now, i));
     }
+    const moved = (p) => (p <= a ? p : Math.max(a, p + now.length - text.length));
+    if (waiting) waiting = waiting.map(moved);
     removed = end === a && gone && goneWho[0] === BY_HACEK ? { at: a, ch: gone[0] } : end > a ? null : removed;
     text = now; who = next;
     return [a, end];
   }
 
-  /** Fills in the accents of the words around [a, b). */
+  /** Fills in the accents of the words around [a, b), the rest of a long text a moment later. */
   function work(a, b, finish) {
+    if (b - a > SLICE) {
+      const stop = wordStart(text, a + SLICE) > a ? wordStart(text, a + SLICE) : a + SLICE;
+      waiting = [stop, waiting ? Math.max(b, waiting[1]) : b];
+      clearTimeout(soon);
+      soon = setTimeout(later, 0);
+      b = stop;
+      finish = true;
+    }
+    fill(a, b, finish);
+  }
+  function later() {
+    const [a, b] = waiting;
+    waiting = null;
+    work(a, Math.min(b, text.length), true);
+    tell();
+  }
+
+  function fill(a, b, finish) {
     const caret = field.selectionEnd;
     let from = wordsBack(text, a, look), to = wordsOn(text, b, look);
     let skip = -1;
@@ -111,8 +133,10 @@ export function attach(field, hacek, options = {}) {
   }
   function flush() {
     clearTimeout(timer);
+    clearTimeout(soon);
     const [a, b] = notice();
-    if (a !== b) work(a, b, true); else work(field.selectionEnd, field.selectionEnd, true);
+    if (a !== b) fill(a, b, true); else fill(field.selectionEnd, field.selectionEnd, true);
+    if (waiting) { const [c, d] = waiting; waiting = null; fill(c, d, true); }
     tell();
   }
 
@@ -134,6 +158,7 @@ export function attach(field, hacek, options = {}) {
     },
     detach() {
       clearTimeout(timer);
+      clearTimeout(soon);
       field.removeEventListener("input", oninput);
       field.removeEventListener("compositionend", oninput);
       field.removeEventListener("blur", flush);

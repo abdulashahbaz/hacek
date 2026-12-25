@@ -16,6 +16,7 @@ import pathops
 from fontTools import subset
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.pens.cu2quPen import Cu2QuPen
+from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
@@ -42,8 +43,29 @@ def shrink(font, path):
 def outline(glyphs, name):
     p = pathops.Path()
     glyphs[name].draw(p.getPen(glyphSet=glyphs))
-    p.simplify(fix_winding=True, keep_starting_points=False)
+    p.simplify(fix_winding=True)
     return p
+
+
+def area(path):
+    return sum(abs(c.area) for c in path.contours)
+
+
+def minus(a, b):
+    return pathops.op(a, b, pathops.PathOp.DIFFERENCE)
+
+
+def shifted(path, dx):
+    out = pathops.Path()
+    path.draw(TransformPen(out.getPen(), (1, 0, 0, 1, dx, 0)))
+    return out
+
+
+def fit(body, full):
+    """The l inside ł does not stand where a lone l stands: move it there."""
+    if area(minus(body, full)) < 0.01 * area(body):
+        return body
+    return min((shifted(body, dx) for dx in range(-90, 91, 3)), key=lambda p: area(minus(p, full)))
 
 
 def main(source):
@@ -58,6 +80,8 @@ def main(source):
         for name in set(cmap.values()):
             if which == "marks":
                 new[name] = pathops.Path()
+            elif glyf[name].isComposite():      # i is built from ı, which changes below
+                new[name] = outline(glyphs, name)
         for ch in ACCENTED:
             if ord(ch) not in cmap:
                 raise SystemExit(f"the font has no {ch}")
@@ -67,13 +91,13 @@ def main(source):
                 new[cmap[ord(ch)]] = full if which == "marks" else pathops.Path()
                 continue
             plain = base.upper() if ch != ch.lower() else base
-            if plain == "i" and mark != "dot-below":
+            if plain == "i" and mark != "dot-below" and mark != "ogonek":
                 plain = "ı"                     # í has no dot under its accent
-            body = outline(glyphs, cmap[ord(plain)])
+            body = fit(outline(glyphs, cmap[ord(plain)]), full)
             if which == "letters":
                 new[cmap[ord(ch)]] = body
                 continue
-            rest = pathops.op(full, body, pathops.PathOp.DIFFERENCE)
+            rest = minus(full, body)
             clean = pathops.Path()
             for c in rest.contours:             # forget slivers left by rounding
                 if abs(c.area) > 60:

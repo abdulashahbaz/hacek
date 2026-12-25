@@ -12,7 +12,7 @@ from export import ROOT, load, quantize_
 from letters import IGNORE
 
 lang = sys.argv[1]
-net, ab, _ = load(ROOT / "runs" / lang / "final.pt")
+net, ab, _ = load(sys.argv[2] if len(sys.argv) > 2 else ROOT / "runs" / lang / "final.pt")
 quantize_(net)
 lines = [l for l in (ROOT / "data" / lang / "dev.txt").read_text(encoding="utf-8").split("\n") if 40 < len(l) < 160][100:2100:100]
 texts = lines[:12] + [" ".join(lines[12:])] + ["\n".join(lines)]

@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { load } from "../src/hacek.js";
+import { load, protectedSpans } from "../src/hacek.js";
 
 const models = readdirSync(new URL("../models/", import.meta.url)).filter((f) => f.endsWith(".bin")).map((f) => f.slice(0, -4));
 const loaded = Object.fromEntries(await Promise.all(models.map(async (l) => [l, await load(l)])));
@@ -17,7 +17,9 @@ for (const lang of models) {
 
   test(`${lang}: same answers as PyTorch`, { skip: !existsSync(file) }, () => {
     for (const c of JSON.parse(readFileSync(file, "utf8"))) {
-      assert.equal(h.restore(c.typed).replace(/\S*[@#/\\=]\S*/g, ""), c.torch.replace(/\S*[@#/\\=]\S*/g, ""));
+      const want = c.torch.split("");                 // PyTorch does not know which words are off limits
+      for (const [a, b] of protectedSpans(c.typed)) for (let i = a; i < b; i++) want[i] = c.typed[i];
+      assert.equal(h.restore(c.typed), want.join(""));
       const s = h.net.score(0, Math.min(40, c.typed.length));
       c.scores.forEach((v, i) => {
         const row = [...s.subarray(i * h.net.rows, i * h.net.rows + h.net.info.marks.length)];
@@ -71,5 +73,15 @@ test("addresses, names and code stay as typed", () => {
     const t = `toi gui ${s} cho ban`, r = h.restore(t);
     assert.equal(r.slice(8, 8 + s.length), s);
     assert.notEqual(r, t);
+  }
+  assert.notEqual(h.restore("dep qua^^").slice(4), "qua^^");       // a smile does not make it code
+});
+
+test("one endless word does not freeze anything", () => {
+  const h = loaded.vi ?? loaded[models[0]];
+  for (const unit of ["a", "-", "a.", "`"]) {
+    const t = "xin chao " + unit.repeat(6000), t0 = performance.now();
+    h.restoreRange(t, t.length - 40, t.length);
+    assert.ok(performance.now() - t0 < 500, `${unit}: ${performance.now() - t0} ms`);
   }
 });

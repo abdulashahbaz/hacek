@@ -64,7 +64,7 @@ export class Hacek {
   restoreRange(text, from, to, locked) {
     this.read(text);
     const hands = new Uint8Array(text.length), out = text.split("");
-    for (const [s, e] of protectedSpans(text)) hands.fill(1, s, e);
+    for (const [s, e] of protectedSpans(text, from, to)) hands.fill(1, s, e);
     for (let a = from; a < to; a += STEP) {
       const b = Math.min(to, a + STEP), scores = this.net.score(a, b), rows = this.net.rows;
       for (let i = a; i < b; i++) {
@@ -103,18 +103,24 @@ export class Hacek {
 }
 
 // Web and mail addresses, @names, #tags, paths, file names, code: hands off.
-const HANDS_OFF = new RegExp([
-  "`[^`\\n]*`",                                        // `code`
-  "\\S*(?:://|www\\.)\\S*",                            // addresses
-  "\\S*[@#\\\\_=<>{}\\[\\]|~^$]\\S*",                   // mail, names, tags, code
-  "\\S*\\p{L}\\.(?:com|net|org|edu|gov|info|io|dev|app|vn|fr|br|pl|cz|hu|uk|js|ts|py|html?|css|json|md|txt|pdf|docx?|xlsx?|csv|jpe?g|png|gif|zip|mp[34])(?!\\p{L})\\S*",
-  "\\S*(?:\\p{L}\\p{Nd}|\\p{Nd}\\p{L})\\S*",           // mp3, x2, 10km
-  "\\p{L}*\\p{Ll}\\p{Lu}\\S*",                         // camelCase, iPhone
-].join("|"), "gu");
+const SIGNS = /[@#\\_=<>{}[\]|~^$]|:\/\/|^www\./;
+const FILE = /\p{L}\.(?:com|net|org|edu|gov|info|io|dev|app|vn|fr|br|pl|cz|hu|uk|js|ts|py|html?|css|json|md|txt|pdf|docx?|xlsx?|csv|jpe?g|png|gif|zip|mp[34])(?!\p{L})/u;
+const MIXED = /\p{L}\p{Nd}|\p{Nd}\p{L}/u;               // mp3, x2, 10km
+const CAMEL = /\p{Ll}\p{Lu}/u;                          // camelCase, iPhone
+const WORDY = /[\p{L}\p{Nd}]/u;
 
-/** Parts of the text that must stay exactly as typed: [[from, to], ...]. */
-export function protectedSpans(text) {
-  return [...text.matchAll(HANDS_OFF)].map((m) => [m.index, m.index + m[0].length]);
+/** Parts of text.slice(from, to) that must stay exactly as typed: [[from, to], ...]. */
+export function protectedSpans(text, from = 0, to = text.length) {
+  from = text.lastIndexOf("\n", from - 1) + 1;            // `code` can begin anywhere in the line
+  const stop = text.indexOf("\n", to), part = text.slice(from, stop < 0 ? text.length : stop), spans = [];
+  for (const m of part.matchAll(/`[^`\n]*`/g)) spans.push([from + m.index, from + m.index + m[0].length]);
+  for (const m of part.matchAll(/\S+/g)) {
+    let end = m[0].length;                                // "qua^^" and "di~" are words with a smile
+    while (end > 0 && !WORDY.test(m[0][end - 1])) end--;
+    const word = m[0].slice(0, end);
+    if (SIGNS.test(word) || MIXED.test(word) || CAMEL.test(word) || FILE.test(word)) spans.push([from + m.index, from + m.index + end]);
+  }
+  return spans;
 }
 
 export const isLetter = (ch) => ch !== undefined && LETTER.test(ch);

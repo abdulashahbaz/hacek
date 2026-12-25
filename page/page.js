@@ -1,9 +1,10 @@
 import { attach, isLetter, load } from "../src/hacek.js";
+import { guess } from "../src/guess.js";
 import { RESULTS } from "./results.js";
 
 const $ = (s) => document.querySelector(s);
 const field = $("#field"), sheet = $(".sheet"), letters = $(".mirror .letters"), marks = $(".mirror .marks");
-const state = $("#state"), forms = $(".forms");
+const state = $("#state"), forms = $(".forms"), hint = $(".hint");
 
 const EXAMPLES = {
   vi: ["toi khong biet tieng Viet", "hom nay troi dep qua, minh di uong ca phe nhe", "ban an com chua? toi doi bung qua"],
@@ -18,7 +19,7 @@ const EXAMPLES = {
 };
 const langs = Object.keys(RESULTS);
 const models = {};
-let lang = "", handle = null, shown = 0, demo = 0, before = { text: "", who: [], h: null };
+let lang = "", handle = null, shown = 0, demo = 0, playing = -1, before = { text: "", who: [], h: null };
 
 // ---- languages ----
 for (const l of langs) {
@@ -61,6 +62,18 @@ async function ready(l) {
   state.textContent = `${RESULTS[l].mb} MB, on your device. Nothing is sent.`;
 }
 
+// ---- another language than the chosen one? ----
+function suggest(text) {
+  const g = demo === playing ? null : guess(text, langs), other = g && g.lang !== lang && g.lead >= 14;
+  hint.hidden = !other;
+  if (!other) return;
+  if (g.lang === "en") return hint.replaceChildren("That looks like English, which has no accents to put back.");
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = `Switch to ${RESULTS[g.lang].name}`;
+  b.onclick = () => { hint.hidden = true; choose(g.lang); field.focus(); };
+  hint.replaceChildren(`That looks like ${RESULTS[g.lang].name}. `, b);
+}
+
 // ---- drawing: letters below, accents on top ----
 function draw({ text, who, open }) {
   const end = text.endsWith("\n") || !text ? "\u200b" : "";
@@ -92,12 +105,13 @@ function draw({ text, who, open }) {
   marks.replaceChildren(out);
   if (before.text !== text) forms.hidden = true;
   before.text = text; before.who = who;
+  suggest(text);
 }
 
 // ---- the page shows what it does until somebody touches it ----
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function play(text = EXAMPLES[lang][shown++ % EXAMPLES[lang].length]) {
-  const me = ++demo;
+  const me = playing = ++demo;
   field.value = "";
   field.dispatchEvent(new Event("input"));
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;

@@ -12,7 +12,7 @@ import torch.nn.functional as F
 from letters import IGNORE, LETTER_A, UPPER, VOCAB
 
 # (characters to the left, characters to the right) seen by each block
-SHAPE = [(3, 3), (4, 4), (6, 4), (8, 4), (10, 5), (12, 6), (14, 7), (14, 7)]
+SHAPE = [(2, 2), (4, 3), (8, 4), (12, 6), (16, 8), (20, 10)]
 
 
 class Norm(nn.Module):
@@ -43,7 +43,7 @@ class Block(nn.Module):
 
 
 class Net(nn.Module):
-    def __init__(self, valid, d=192, h=256, shape=SHAPE):
+    def __init__(self, valid, d=224, h=416, shape=SHAPE):
         super().__init__()
         self.config = dict(d=d, h=h, shape=shape)
         self.letter = nn.Embedding(VOCAB, d)

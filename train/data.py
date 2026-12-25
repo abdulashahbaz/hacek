@@ -27,7 +27,7 @@ DATA = Path(__file__).resolve().parent.parent / "data"
 FINEWIKI = "https://huggingface.co/datasets/HuggingFaceFW/finewiki/resolve/main/data/{l}wiki/000_{n:05d}.parquet"
 FINEWIKI_LIST = "https://huggingface.co/api/datasets/HuggingFaceFW/finewiki/tree/main/data/{l}wiki"
 DUMPS = "https://dumps.wikimedia.org/other/mediawiki_content_current/{p}/"
-SISTERS = ("wikisource", "wikiquote", "wikibooks", "wikivoyage")
+SISTERS = ("wikiquote", "wikivoyage", "wikibooks", "wikisource")
 TATOEBA = "https://downloads.tatoeba.org/exports/per_language/{i}/{i}_sentences.tsv.bz2"
 LINDAT = "https://lindat.mff.cuni.cz/repository/server/api/core/bitstreams/{u}/content"
 LINDAT_IDS = {
@@ -205,6 +205,8 @@ def talk_pages(ab, max_bytes):
 def books(ab, max_bytes):
     """Novels, plays, quotes, manuals, travel guides: the smaller sisters of Wikipedia, same licence."""
     for sister in SISTERS:
+        if sister == "wikisource" and ab.lang != "vi":      # elsewhere the old books follow old spelling
+            continue
         # 0 are the works themselves, 104 the scanned pages of Wikisource they are made of
         yield from pages(ab.lang + sister, lambda ns: ns in (0, 104), max_bytes)
 
@@ -304,7 +306,7 @@ if __name__ == "__main__":
     p.add_argument("langs", nargs="+", choices=list(LANGUAGES))
     p.add_argument("--mb", type=int, default=250, help="million characters of articles")
     p.add_argument("--talk-mb", type=int, default=45, help="million characters of talk pages")
-    p.add_argument("--books-mb", type=int, default=0, help="million characters from Wikisource, Wikiquote, Wikibooks and Wikivoyage")
+    p.add_argument("--books-mb", type=int, default=70, help="million characters from Wikisource, Wikiquote, Wikibooks and Wikivoyage")
     a = p.parse_args()
     for l in a.langs:
         build(l, a.mb, a.talk_mb, a.books_mb)

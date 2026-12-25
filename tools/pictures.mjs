@@ -48,7 +48,7 @@ try {
     writeFileSync(join(folder, name), Buffer.from(f.data, "base64"));
     list += `file '${name}'\nduration ${Math.max(0.01, (frames[i + 1]?.t ?? f.t + 1.2) - f.t).toFixed(4)}\n`;
   });
-  writeFileSync(join(folder, "list.txt"), list);
+  writeFileSync(join(folder, "list.txt"), `${list}file '${String(frames.length - 1).padStart(5, "0")}.png'\n`);
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-i", "list.txt", "-vf",
     "fps=20,split[a][b];[a]palettegen=max_colors=48:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", join(docs, "demo.gif")], { cwd: folder });
   console.log(frames.length, "pictures in docs/demo.gif");

@@ -3,10 +3,11 @@
 // The rules that keep it calm:
 //  - the word being typed is left alone until it is finished (or a short pause),
 //  - a finished word can still change while the next few words arrive, then never again,
-//  - a letter somebody typed with an accent, or corrected back, belongs to them.
+//  - a letter somebody typed with an accent, or corrected back, belongs to them,
+//  - somebody who types the accents themselves is left in peace altogether.
 import { Hacek, isLetter, load } from "./hacek.js";
 
-const BY_HACEK = 1, BY_PERSON = 2;
+const BY_HACEK = 1, BY_PERSON = 2, CHOSEN = 3;
 const SLICE = 240;       // a long paste is worked through in pieces of this size, so the page never stands still
 
 /**
@@ -66,6 +67,21 @@ export function attach(field, hacek, options = {}) {
     return [a, end];
   }
 
+  /** Does this person (or the text they pasted) have accents already? Then plain words are plain on purpose. */
+  function writesAccents(from, to, better) {
+    let own = 0, ours = 0;
+    for (let i = wordsBack(text, from, 9); i < to; i++) {
+      if (!isLetter(text[i])) continue;
+      let theirs = false, wanted = false;
+      for (; i < text.length && isLetter(text[i]); i++) {
+        if (who[i] === BY_PERSON && plain(text[i]) !== text[i]) theirs = true;
+        else if (who[i] === BY_HACEK || (i >= from && i < to && better[i] !== text[i])) wanted = true;
+      }
+      own += theirs; ours += wanted && !theirs;
+    }
+    return own > 1 && own > ours;
+  }
+
   /** Fills in the accents of the words around [a, b), the rest of a long text a moment later. */
   function work(a, b, finish) {
     if (b - a > SLICE) {
@@ -93,13 +109,14 @@ export function attach(field, hacek, options = {}) {
     if (skip >= 0 && wordEnd(text, b) === to) to = skip;
     if (to <= from) { open = [from, wordEnd(text, b)]; return; }
     const typed = text.slice(0, from) + [...text.slice(from, to)].map((c, i) => (who[from + i] === BY_HACEK ? plain(c) : c)).join("") + text.slice(to);
-    const locked = who.map((w) => (w === BY_PERSON ? 1 : 0));
+    const locked = who.map((w) => (w >= BY_PERSON ? 1 : 0));
     if (skip >= 0) locked.fill(1, skip, wordEnd(text, b));
-    const better = hacek.restoreRange(typed, from, to, locked);
+    let better = hacek.restoreRange(typed, from, to, locked);
+    if (writesAccents(from, to, better)) better = text;
     let c0 = from, c1 = to;
     while (c0 < c1 && better[c0] === text[c0]) c0++;
     while (c1 > c0 && better[c1 - 1] === text[c1 - 1]) c1--;
-    for (let i = from; i < to; i++) if (who[i] !== BY_PERSON) who[i] = plain(better[i]) !== better[i] ? BY_HACEK : 0;
+    for (let i = from; i < to; i++) if (who[i] < BY_PERSON) who[i] = plain(better[i]) !== better[i] ? BY_HACEK : 0;
     if (c1 > c0) write(better.slice(c0, c1), c0, c1);
     text = field.value;
     open = [from, to];
@@ -154,7 +171,7 @@ export function attach(field, hacek, options = {}) {
     /** Lets a person choose a form for one word. */
     choose(from, word) {
       const at = field.selectionEnd;
-      who.fill(BY_PERSON, from, from + word.length);
+      who.fill(CHOSEN, from, from + word.length);
       write(word, from, from + word.length);
       field.setSelectionRange(at, at);
       text = field.value;

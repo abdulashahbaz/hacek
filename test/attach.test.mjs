@@ -89,6 +89,17 @@ test("an accent typed by a person is never touched, nor the rest of that word", 
   assert.equal(vi.strip(f.value), "toi khong biet ");
 });
 
+test("text that has its accents already is left alone, typed or pasted", () => {
+  const text = "Tôi đọc báo hay xem phim ở nhà, còn em gái tôi thì đi chơi với bạn. Hay là mai mình cùng đi ăn trưa nhé, lâu quá không gặp anh. ";
+  const [a] = make(), [b] = make();
+  a.type(text);
+  b.put(text);
+  assert.equal(a.value, text);
+  assert.equal(b.value, text);
+  b.put("nhung toi khong biet noi gi voi em ca, toi se goi lai cho anh vao ngay mai ");     // and now without
+  assert.notEqual(b.value.slice(-40), "toi se goi lai cho anh vao ngay mai ".slice(-40));
+});
+
 test("choosing another form of a word keeps it", () => {
   const [f, h] = make();
   f.type("toi khong biet ");

@@ -35,7 +35,8 @@ NUMBERS
 The network does not write text. For every letter it chooses among the forms that letter has in the language: `a` can become `ạ`,
 never `o`. So it cannot add, drop or change a word, and the text keeps its length. `npm test` checks that with random input, for
 every language. These stay as they are, too: accents you typed yourself, letters you corrected back, web and mail addresses,
-`@names`, `#tags`, file names, `code`, and words that mix letters and digits.
+`@names`, `#tags`, file names, `code`, and words that mix letters and digits. Somebody who types with accents anyway is left in peace: after two such words
+háček stops touching their plain ones.
 
 ## How it works
 

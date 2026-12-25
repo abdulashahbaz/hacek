@@ -11,6 +11,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 :focus-visible { outline: 3px solid var(--mark); outline-offset: 3px; }
 
 header { display: flex; align-items: baseline; gap: 8px 28px; flex-wrap: wrap; padding: 18px 0 14px; }
+header h1 { font: inherit; }
 header .name { font-size: 34px; line-height: 1.2; text-decoration: none; }
 header .code { margin-left: auto; }
 
@@ -84,7 +85,7 @@ pre { overflow-x: auto; background: var(--ink); color: var(--paper); padding: 16
   .say { grid-template-columns: minmax(0, 1fr); }
   .say h2, .say > :not(h2) { grid-column: 1; grid-row: auto; }
   .bar p { margin-left: 0; width: 100%; }
-  header .code { margin-left: 0; }
+  header p { order: 1; width: 100%; }
   .langs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -18px; padding: 12px 18px; }
   .langs button { white-space: nowrap; }
 }

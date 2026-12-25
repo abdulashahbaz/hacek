@@ -137,6 +137,7 @@ export function attach(field, hacek, options = {}) {
     const [a, b] = notice();
     if (a !== b) fill(a, b, true); else fill(field.selectionEnd, field.selectionEnd, true);
     if (waiting) { const [c, d] = waiting; waiting = null; fill(c, d, true); }
+    open = [text.length, text.length];
     tell();
   }
 

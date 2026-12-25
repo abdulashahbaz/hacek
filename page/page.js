@@ -179,3 +179,15 @@ if (minutes.length) $("#trained").textContent = `Each one took ${Math.round(Math
 
 const wanted = location.hash.slice(1);
 choose(langs.includes(wanted) ? wanted : "vi").then(() => { if (!field.value) play(); });
+
+// ---- the next visit works without a connection ----
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  navigator.serviceWorker.register("sw.js").then(async () => {
+    await navigator.serviceWorker.ready;
+    // the first visit was loaded before the worker was there: hand it the same files again
+    const copy = await caches.open("hacek-1");
+    const files = [location.pathname, ...performance.getEntriesByType("resource").map((r) => r.name).filter((u) => u.startsWith(location.origin))];
+    for (const f of files) if (!(await copy.match(f))) await copy.add(f).catch(() => {});
+    document.documentElement.dataset.kept = "yes";
+  }).catch(() => { /* private windows forbid it: the page works all the same */ });
+}

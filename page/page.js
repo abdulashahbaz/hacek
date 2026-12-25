@@ -24,7 +24,7 @@ let lang = "", handle = null, shown = 0, demo = 0, playing = -1, before = { text
 // ---- languages ----
 for (const l of langs) {
   const b = document.createElement("button");
-  b.type = "button"; b.role = "radio"; b.lang = l; b.dataset.lang = l; b.textContent = RESULTS[l].name;
+  b.type = "button"; b.lang = l; b.dataset.lang = l; b.textContent = RESULTS[l].name;
   b.onclick = () => { stopDemo(); choose(l).then(() => (field.value ? 0 : play())); };
   $(".langs").append(b);
 }
@@ -32,7 +32,7 @@ for (const l of langs) {
 function choose(l) {
   lang = l;
   document.documentElement.dataset.lang = l;
-  for (const b of document.querySelectorAll(".langs button")) b.setAttribute("aria-checked", b.dataset.lang === l);
+  for (const b of document.querySelectorAll(".langs button")) b.setAttribute("aria-pressed", b.dataset.lang === l);
   try { history.replaceState(null, "", `#${l}`); } catch { /* some embeds forbid it */ }
   $("#snippet").textContent = `<script type="module">
   import { attach } from "https://cdn.jsdelivr.net/gh/abdulashahbaz/hacek/src/hacek.js";

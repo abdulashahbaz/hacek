@@ -114,7 +114,10 @@ export function attach(field, hacek, options = {}) {
       field.setSelectionRange(a, b);
       done = field.ownerDocument.execCommand?.("insertText", false, part) && field.value.slice(a, b) === part;
     }
-    if (!done) field.setRangeText(part, a, b, "preserve");
+    if (!done) {
+      field.setRangeText(part, a, b, "preserve");
+      field.dispatchEvent?.(new Event("input", { bubbles: true }));      // so that React and friends hear of it
+    }
     field.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
     busy = false;
   }

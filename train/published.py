@@ -2,8 +2,8 @@
 
     python published.py vi cs ...
 
-The test set is part of the corpus by Jakub Náplava, Milan Straka, Jan Hajič and
-Pavel Straňák (http://hdl.handle.net/11234/1-2607, CC BY-NC-SA 4.0). data.py
+The test set is part of the corpus by Jakub Náplava, Milan Straka, Pavel Straňák
+and Jan Hajič (http://hdl.handle.net/11234/1-2607, CC BY-NC-SA 4.0). data.py
 downloads it into data/, for measuring only: it is not used for training and it
 is not in this repository. The published numbers are the "alpha-word accuracy"
 in table 6 of https://aclanthology.org/L18-1247.pdf.

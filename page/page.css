@@ -27,7 +27,7 @@ header .code { margin-left: auto; }
 .langs { display: flex; gap: 4px 22px; flex-wrap: wrap; padding: 14px 0; }
 .langs button { padding: 5px 0; opacity: .62; border-bottom: 3px solid transparent; }
 .langs button:hover { opacity: 1; }
-.langs button[aria-checked=true] { opacity: 1; font-weight: 700; border-color: var(--mark); }
+.langs button[aria-pressed=true] { opacity: 1; font-weight: 700; border-color: var(--mark); }
 
 .sheet { flex: 1; display: grid; font-size: clamp(38px, 6.6vw, 98px); line-height: 1.34; padding: .1em 0 .3em; cursor: text; }
 .sheet.long { font-size: clamp(26px, 3.4vw, 46px); line-height: 1.42; }

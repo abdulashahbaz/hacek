@@ -21,7 +21,7 @@ import numpy as np
 import pyarrow.parquet as pq
 import requests
 
-from letters import LANGUAGES, Alphabet, clean
+from letters import IGNORE, LANGUAGES, LETTER_A, NEWLINE, Alphabet, clean
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 FINEWIKI = "https://huggingface.co/datasets/HuggingFaceFW/finewiki/resolve/main/data/{l}wiki/000_{n:05d}.parquet"
@@ -234,6 +234,41 @@ class Writer:
         self.y.close()
 
 
+def words_of(x, y):
+    """For every word: where it starts, a number for its plain spelling, and whether it has an accent."""
+    at = np.flatnonzero((x & 0x7F) >= LETTER_A)
+    first = np.concatenate([[True], np.diff(at) > 1])
+    starts = np.flatnonzero(first)
+    place = np.arange(len(at)) - starts[np.cumsum(first) - 1]
+    odd = np.random.default_rng(3).integers(1, 2**63, 64, dtype=np.uint64) | np.uint64(1)
+    code = (x[at] & 0x7F).astype(np.uint64)
+    key = np.add.reduceat(odd[np.minimum(place, 63)] * code, starts)
+    mark = np.logical_or.reduceat((y[at] > 0) & (y[at] != IGNORE), starts)
+    return at[starts], key, mark
+
+
+def tidy(folder, name):
+    """Some people write talk pages without accents. Those lines would teach the opposite of what
+    we want: drop every line where words that always carry an accent in the articles have none."""
+    n = 120_000_000
+    _, key, mark = words_of(*(np.fromfile(folder / f"articles.{c}.bin", np.uint8, n) for c in "xy"))
+    known, where = np.unique(key, return_inverse=True)
+    total = np.bincount(where)
+    always = known[(total >= 5) & (np.bincount(where, mark) > 0.95 * total)]
+    x, y = (np.fromfile(folder / f"{name}.{c}.bin", np.uint8) for c in "xy")
+    start, key, mark = words_of(x, y)
+    ends = np.flatnonzero(x == NEWLINE)
+    line = np.searchsorted(ends, start)
+    due = np.isin(key, always)
+    wanted = np.bincount(line[due], minlength=len(ends) + 1)
+    missing = np.bincount(line[due & ~mark], minlength=len(ends) + 1)
+    good = missing <= 0.2 * wanted
+    keep = good[np.searchsorted(ends, np.arange(len(x)))]
+    x[keep].tofile(folder / f"{name}.x.bin")
+    y[keep].tofile(folder / f"{name}.y.bin")
+    say(folder.name, name, f"{100 * (1 - keep.mean()):.1f}% dropped because the accents were missing")
+
+
 def held_out(ab, folder):
     """Fetches the two outside test sets and returns their eight-word sequences."""
     guard = set()
@@ -297,6 +332,8 @@ def build(lang, mb, talk_mb, books_mb):
             if w.n > most * 10**6:
                 break
         w.close()
+        if lang != "vi":           # there Filter has thrown out everything without accents already
+            tidy(folder, name)
         say(lang, name, "done", count, "pages", f"{w.n / 1e6:.0f}M characters")
 
 

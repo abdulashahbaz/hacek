@@ -2,6 +2,21 @@
   "name": "hacek",
   "version": "0.1.0",
   "description": "Type without accents. They come back.",
+  "keywords": [
+    "diacritics",
+    "accents",
+    "vietnamese",
+    "czech",
+    "polish",
+    "textarea",
+    "neural-network",
+    "offline"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/abdulashahbaz/hacek.git"
+  },
   "type": "module",
   "main": "src/hacek.js",
   "exports": {
@@ -12,11 +27,13 @@
     "src",
     "models"
   ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "test": "node --test",
     "build": "node tools/build-kernel.mjs"
   },
-  "license": "MIT",
   "devDependencies": {
     "assemblyscript": "^0.28.21"
   }

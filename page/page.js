@@ -33,6 +33,8 @@ function choose(l) {
   lang = l;
   document.documentElement.dataset.lang = l;
   for (const b of document.querySelectorAll(".langs button")) b.setAttribute("aria-pressed", b.dataset.lang === l);
+  const row = $(".langs"), chosen = row.querySelector("[aria-pressed=true]");      // on a phone the row is wider than the screen
+  row.scrollLeft = chosen.offsetLeft - (row.clientWidth - chosen.offsetWidth) / 2;
   try { history.replaceState(null, "", `#${l}`); } catch { /* some embeds forbid it */ }
   $("#snippet").textContent = `<script type="module">
   import { attach } from "https://cdn.jsdelivr.net/gh/abdulashahbaz/hacek/src/hacek.js";
@@ -42,10 +44,25 @@ function choose(l) {
   return ready(l);
 }
 
+/** Fetches a model and says how much of it has arrived. */
+async function bytes(l) {
+  const say = (got) => { if (lang === l) state.textContent = `Loading ${RESULTS[l].name}: ${(got / 1e6).toFixed(1)} of ${RESULTS[l].mb} MB. Start typing.`; };
+  state.setAttribute("aria-busy", "true");      // a screen reader hears the end, not every step
+  say(0);
+  const r = await fetch(new URL(`../models/${l}.bin`, import.meta.url));
+  if (!r.ok) throw new Error(`${r.status}`);
+  const parts = [], reader = r.body.getReader();
+  for (let got = 0; ;) {
+    const { done, value } = await reader.read();
+    if (done) return new Blob(parts).arrayBuffer();
+    parts.push(value);
+    say(got += value.length);
+  }
+}
+
 async function ready(l) {
   if (!models[l]) {
-    state.textContent = `Loading ${RESULTS[l].name}, ${RESULTS[l].mb} MB`;
-    models[l] = load(l);
+    models[l] = load(l, bytes);
     models[l].catch(() => delete models[l]);
   }
   let h;
@@ -59,6 +76,7 @@ async function ready(l) {
   before = { text: "", who: [], h };
   handle = attach(field, h, { onchange: draw });
   if (!field.value) draw({ text: "", who: [], open: [0, 0] });
+  state.removeAttribute("aria-busy");
   state.textContent = `${RESULTS[l].mb} MB, on your device. Nothing is sent.`;
 }
 
@@ -108,10 +126,15 @@ function draw({ text, who, open }) {
   suggest(text);
 }
 
+// before the first language has arrived the letters are drawn as they are
+field.addEventListener("input", () => { if (!handle) letters.textContent = field.value + "\u200b"; });
+
 // ---- the page shows what it does until somebody touches it ----
+const example = (on) => document.documentElement.classList.toggle("example", on);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function play(text = EXAMPLES[lang][shown++ % EXAMPLES[lang].length]) {
   const me = playing = ++demo;
+  example(true);
   field.value = "";
   field.dispatchEvent(new Event("input"));
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -123,12 +146,12 @@ async function play(text = EXAMPLES[lang][shown++ % EXAMPLES[lang].length]) {
   }
   if (me === demo) handle.flush();
 }
-function stopDemo() { demo++; }
+function stopDemo() { demo++; example(false); }
 
 field.addEventListener("pointerdown", stopDemo);
 field.addEventListener("keydown", stopDemo);
 $("#example").onclick = () => { stopDemo(); handle && play(); };
-$("#clear").onclick = () => { stopDemo(); field.value = ""; field.dispatchEvent(new Event("input")); field.focus(); };
+$("#own").onclick = $("#clear").onclick = () => { stopDemo(); field.value = ""; field.dispatchEvent(new Event("input")); field.focus(); };
 $("#copy").onclick = async () => {
   handle?.flush();
   try { await navigator.clipboard.writeText(field.value); }
@@ -189,7 +212,7 @@ function numbers(kind) {
 }
 numbers("everyday");
 const minutes = langs.map((l) => RESULTS[l].minutes).filter(Boolean);
-if (minutes.length) $("#trained").textContent = `Each one took ${Math.round(Math.max(...minutes))} minutes.`;
+if (minutes.length) $("#trained").textContent = `That took ${Math.round(Math.min(...minutes))} to ${Math.round(Math.max(...minutes))} minutes for a language.`;
 
 const wanted = location.hash.slice(1);
 choose(langs.includes(wanted) ? wanted : "vi").then(() => { if (!field.value) play(); });

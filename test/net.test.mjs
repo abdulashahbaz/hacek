@@ -1,6 +1,7 @@
 // Rules that are the same for every language. The languages themselves: languages-1 to -4.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { load } from "../src/hacek.js";
 
 const h = await load("vi");
@@ -22,4 +23,9 @@ test("one endless word does not freeze anything", () => {
     h.restoreRange(t, t.length - 40, t.length);
     assert.ok(performance.now() - t0 < 500, `${unit}: ${performance.now() - t0} ms`);
   }
+});
+
+test("the example in the README is true", () => {
+  const [, typed, out] = readFileSync(new URL("../README.md", import.meta.url), "utf8").match(/vi\.restore\("(.+?)"\);\s*\/\/ "(.+?)"/);
+  assert.equal(h.restore(typed), out);
 });

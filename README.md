@@ -4,7 +4,7 @@ Type without accents. They come back.
 
 ![Somebody types "toi khong biet tieng Viet" and the accents fall onto the letters](docs/demo.gif)
 
-A small neural network for each language, trained by us from scratch, runs in your browser. `toi khong biet` becomes
+A small neural network for each language, trained by us from scratch, runs in your browser: Vietnamese, Czech, Polish, Romanian, Hungarian, Turkish, French, Spanish and Portuguese. `toi khong biet` becomes
 `tôi không biết` while you type. Nothing is sent anywhere, and after the first visit it works without a connection.
 
 **On your own text field** (one line, no dependencies):
@@ -21,14 +21,68 @@ A small neural network for each language, trained by us from scratch, runs in yo
 ```js
 import { load } from "hacek";
 const vi = await load("vi");
-vi.restore("hom nay troi dep qua");   // "hôm nay trời đẹp quá"
+vi.restore("minh di uong ca phe nhe");   // "mình đi uống cà phê nhé"
 ```
 
 Until it is on npm: `npm install github:abdulashahbaz/hacek`. The page itself: `python -m http.server` in this folder, then open http://localhost:8000.
 
 ## How often is it right?
 
-NUMBERS
+The weak places first:
+
+- **Vietnamese is the hardest.** Almost every word needs an accent. Of 100 everyday words 6 come out wrong, and every third sentence has a mistake in it. The most
+  common mistake is the name Tom, which is all over the test sentences and becomes `tôm`, a shrimp.
+- **Spanish questions without the opening `¿`.** `donde esta el bano?` becomes `donde está el baño?`, the accent on `dónde` is missing. In 4,409 questions 45 of 100
+  question words are right without the `¿`, with it 96: `node bench/questions.mjs`.
+- **Larger networks are better.** A network from 2018, about 17 times the size, beats ours in six of the eight languages that we can compare. For Turkish and Spanish
+  even counting words together with their neighbours does (second table).
+
+Words right out of 100, in text the networks have not seen. Words that need no accent count, too.
+
+| | typed without accents | most frequent form | **háček** | háček, whole sentences | háček, chat style | Wikipedia: most frequent form | Wikipedia: **háček** |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| Vietnamese | 14.45 | 71.55 | **94.16** | 64 | 92.34 | 74.87 | **97.07** |
+| Czech | 54.67 | 96.26 | **98.11** | 91 | 97.60 | 95.80 | **98.08** |
+| Polish | 62.38 | 97.33 | **99.06** | 96 | 98.79 | 97.91 | **99.38** |
+| Romanian | 69.71 | 96.19 | **98.74** | 92 | 98.24 | 97.04 | **99.11** |
+| Hungarian | 60.89 | 96.16 | **98.05** | 90 | 97.77 | 96.34 | **98.27** |
+| Turkish | 59.10 | 96.94 | **99.27** | 97 | 98.83 | 96.56 | **98.96** |
+| French | 86.13 | 95.90 | **99.42** | 96 | 99.42 | 97.59 | **99.29** |
+| Spanish | 86.62 | 95.75 | **98.70** | 91 | 97.68 | 99.01 | **99.48** |
+| Portuguese | 83.28 | 96.37 | **99.02** | 93 | 98.65 | 98.12 | **99.28** |
+
+`node bench/bench.mjs` prints this table in about 8 minutes. "Most frequent form" always writes a word the way it is written most often in
+the same training text: the simplest thing that works. Everyday sentences come from Tatoeba, the others are paragraphs of Wikipedia articles that were
+kept out of the training. A word counts only if every letter in it is right. "Chat style" is the same sentences without capitals and without `. , ! ? ¿ ¡`
+(`node bench/bench.mjs --chat`).
+
+**On a published test set** ([Náplava and others, 2018](https://aclanthology.org/L18-1247.pdf), table 6, 30,000 sentences of Wikipedia for each language), next to what others measured there:
+
+| | most frequent form, our count | their count | counting with neighbours | **háček**, 1.8 MB | network of 2022, 10 MB | network of 2018, about 30 MB | the same and a language model |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| Vietnamese | 72.86 | 71.64 | 86.39 | **95.53** |  | 97.55 | 97.73 |
+| Czech | 95.84 | 95.90 | 98.14 | **98.24** | 97.83 | 98.71 | 99.06 |
+| Polish | 96.97 | 97.08 | 98.41 | **99.03** | 99.03 | 99.03 | 99.55 |
+| Romanian | 95.83 | 85.33 | 90.46 | **98.00** |  | 97.99 | 98.37 |
+| Hungarian | 96.43 | 97.49 | 98.32 | **98.57** | 98.24 | 99.02 | 99.29 |
+| Turkish | 98.38 | 98.78 | 99.05 | **98.96** |  | 99.18 | 99.28 |
+| French | 97.88 | 97.93 | 99.31 | **99.44** |  | 99.54 | 99.71 |
+| Spanish | 99.02 | 99.11 | 99.53 | **99.42** |  | 99.58 | 99.65 |
+
+`python train/published.py vi cs pl ro hu tr fr es` prints our two columns and theirs (it needs the packages under "Train your own" and fetches the test set).
+"Counting with neighbours" is their stronger method without a network: it also looks at the words next to a word. The network of 2022 is
+[the closest relative](https://arxiv.org/abs/2201.06757) (table 7), 10 MB and in the browser, too. Both papers opened on 28 December 2026.
+
+- **Turkish is harder for us than the table shows.** Their input still tells `ı` from `i`
+  ([their table of letters](https://github.com/arahusky/diacritics_restoration/blob/master/data/diacritization_stripping_data.py) has no entry for `ı`),
+  so in this table we get the same help. Without it, which is how people type, háček has 98.15% of these words right and the most frequent form 96.67%.
+- **The first Romanian number looks too low to us.** The most frequent form gets 95.83% when we count it, not 85.33%. We do not know why.
+- **Are test sentences in the training text?** `python train/leaks.py vi cs ...` looks for every sentence of eight words or more, word for word: 2 of 826,815 from Tatoeba,
+  none of the Wikipedia paragraphs, 3 of 216,972 of the published test set.
+
+**How fast?** A key press takes 3.6 ms in Chrome on a desktop computer (i5-14400F) and 21 ms when Chrome is slowed down four times, 5 of 100 take
+longer than 4.6 and 35 ms: `node bench/browser.mjs vi`. The first visit loads 2.1 MB and is ready after 2.2 seconds at 10 Mbit/s. In Node about 10,000 characters
+a second: `node bench/speed.mjs vi`.
 
 ## What it never does
 
@@ -46,7 +100,8 @@ háček stops touching their plain ones.
   dozen positions, and the rest is remembered. A test makes 400 random edits and compares every tenth with a fresh start, bit for bit.
 - **1131 bytes of WebAssembly** do the multiplying ([src/kernel.ts](src/kernel.ts)). No runtime, no framework: the code is 9 KB when packed.
 - **Calm while typing.** The word you are typing is left alone until you finish it. The three words before it may still change, after
-  that they are settled. One more word of context is worth a lot, a fourth is worth nothing: `node bench/look.mjs vi`.
+  that they are settled. The next word is worth a lot (Vietnamese goes from 84.8% to 93.4%), a fourth one next to nothing (94.3% to 94.4%):
+  `node bench/look.mjs vi`.
 - **Learned from** Wikipedia articles, from its talk pages, because people there talk to each other, and from Wikiquote, Wikivoyage and
   Wikibooks (for Vietnamese also Wikisource, for its novels).
 
@@ -61,7 +116,8 @@ python data.py cs                 # about 11 minutes, 0.6 GB on the disk
 python train.py cs --minutes 25   # an RTX 3060 Ti; a stopped run goes on where it was
 python export.py cs               # writes models/cs.bin, 1.8 MB
 python lexicon.py cs              # what the bench needs
-node ../bench/bench.mjs cs
+python fixture.py cs              # what `npm test` compares the browser code with
+node ../bench/bench.mjs cs --save # prints the numbers and puts the language on the page
 ```
 
 Vietnamese was trained for 60 minutes, every other language for 25. The training needs less than 4 GB of graphics memory.
@@ -71,10 +127,11 @@ Vietnamese was trained for 60 minutes, every other language for 25. The training
 - **No native speaker has checked it yet.** The numbers compare with text that people wrote, which also has mistakes in it. If something
   looks wrong to you, [tell us](https://github.com/abdulashahbaz/hacek/issues/new). On the page, a tap on a word shows its other forms and a link to report it.
 - Words that are the same without accents can both fit the sentence, and then it guesses. Rare names and slang are guesses, too.
+- The examples on the page are ones that come out right. `je suis tres decu`, for example, becomes `je suis très décu` instead of `déçu`.
 - One language at a time. A French word in a Czech text gets no French accents.
 - It writes `oe`, not `œ`, because it never changes the number of letters. The same is true for `ß` and `æ`.
 - It needs a browser with WebAssembly SIMD ([Chrome 91, Firefox 89, Safari 16.4](https://caniuse.com/wasm-simd) or newer). There is no fallback.
-- The slow phone in the table is Chrome slowed down four times on a desktop computer. We had no real phone to test with, only
+- The slow phone above is Chrome slowed down four times on a desktop computer. We had no real phone to test with, only
   Chrome imitating the way an Android keyboard sends words.
 - Text areas and text inputs only, not rich text editors.
 
@@ -84,14 +141,16 @@ This is not a new idea, and not the first one in a browser. What is new here is 
 retrain it in an evening.
 
 - [Csanády and Lukács, 2022](https://arxiv.org/abs/2201.06757) ([code](https://github.com/aielte-research/Diacritics_restoration)):
-  the closest relative, also a convolutional network that runs in the browser. Their model file is 10 MB, trained for about a day on four
-  graphics cards.
+  the closest relative, also a convolutional network that runs in the browser. Their model file is 10 MB and took about a day on four
+  graphics cards. For Czech, Polish, Hungarian and Slovak.
 - [Náplava, Straka, Straňák and Hajič, 2018](https://aclanthology.org/L18-1247.pdf): the paper with the test set we use, twelve
-  languages, recurrent networks of about 30 MB (a size given in the paper above).
-- [accentuate.us](https://cadhan.com/accentuate/index-en.html): a web service since 2010, once for 116 languages, today for Irish, Scottish
-  Gaelic and Manx, which háček does not have.
+  languages, recurrent networks of about 30 MB (a size given in the paper above), more accurate than ours in most languages.
+- [accentuate.us](https://cadhan.com/accentuate/index-en.html): a web service since 2010, once for 116 languages, since 2018 for three Gaelic
+  languages, which háček does not have.
 - [aivivn-tone](https://github.com/iotayo/aivivn-tone): a Vietnamese contest entry in PyTorch.
 - A keyboard layout or Telex: always right, if you have learned it.
+
+The pages behind these links were opened on 28 December 2026.
 
 ## Licence
 

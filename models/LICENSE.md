@@ -16,5 +16,7 @@ You may use them for anything, also commercially. Say that they come from hacek
 and were trained on Wikipedia, and share changed models under the same licence.
 The text that you write with them is yours: they only add accents to it.
 
-The same licence covers bench/text (paragraphs of Wikipedia articles) and
-bench/lexicon (word forms counted in the same text).
+The same licence covers bench/text (paragraphs of Wikipedia articles; the title
+and the address of each article are in bench/text/<language>.sources.tsv, its
+authors are in the history of that page) and bench/lexicon (word forms counted in
+the training text). The paragraphs were tidied by train/data.py, not rewritten.

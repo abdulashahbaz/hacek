@@ -31,7 +31,7 @@
     "node": ">=20.10"
   },
   "scripts": {
-    "test": "node --test --test-concurrency=4",
+    "test": "node --test --test-concurrency=4 --test-timeout=120000",
     "build": "node tools/build-kernel.mjs"
   },
   "devDependencies": {

@@ -1,0 +1,6 @@
+torch
+numpy
+pyarrow
+fsspec
+aiohttp
+requests

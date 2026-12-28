@@ -52,7 +52,19 @@ háček stops touching their plain ones.
 
 ## Train your own
 
-TRAIN
+One line per language in [train/letters.py](train/letters.py) says which letters it has. Then:
+
+```
+pip install -r train/requirements.txt        # and PyTorch for your graphics card: https://pytorch.org
+cd train
+python data.py cs                 # about 11 minutes, 0.6 GB on the disk
+python train.py cs --minutes 25   # an RTX 3060 Ti; a stopped run goes on where it was
+python export.py cs               # writes models/cs.bin, 1.8 MB
+python lexicon.py cs              # what the bench needs
+node ../bench/bench.mjs cs
+```
+
+Vietnamese was trained for 60 minutes, every other language for 25. The training needs less than 4 GB of graphics memory.
 
 ## What it cannot do
 

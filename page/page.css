@@ -53,7 +53,7 @@ header .code { margin-left: auto; }
 .bar p { margin-left: auto; font-size: 16px; }
 
 .hint { font-size: 20px; padding: 0 0 6px; }
-.hint button { font-weight: 700; text-decoration: underline; text-decoration-color: var(--mark); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.hint button { padding: 0; font-weight: 700; text-decoration: underline; text-decoration-color: var(--mark); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
 .forms { position: absolute; z-index: 2; background: var(--ink); color: var(--paper); padding: 8px; min-width: 190px; display: grid; }
 .forms[hidden] { display: none; }

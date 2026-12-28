@@ -171,7 +171,7 @@ field.addEventListener("click", () => {
   while (b < t.length && isLetter(t[b])) b++;
   if (b - a < 1 || b === t.length && field.selectionStart === b) return;
   const word = t.slice(a, b), h = before.h;
-  const list = h.alternatives(t, a, b, 5).map((x) => x.word);
+  const list = h.alternatives(t, a, b, 5).filter((x) => x.p > 0.002).map((x) => x.word);      // rarer ones are not words at all
   const plain = h.strip(word);
   const all = [...new Set([...list, plain])].filter((w) => w !== word).slice(0, 5);
   if (!all.length) return;

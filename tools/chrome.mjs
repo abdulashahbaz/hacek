@@ -10,30 +10,31 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 
-export function serve(port = 8262) {
+export function serve(port = 8262, headers = {}) {
   const server = createServer(async (q, r) => {
     const path = normalize(join(root, decodeURIComponent(new URL(q.url, "http://x").pathname)));
     const file = path.endsWith("\\") || path.endsWith("/") ? join(path, "index.html") : path;
     try {
       if (!file.startsWith(normalize(root))) throw 0;
       const body = await readFile(file);
-      r.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" }).end(body);
+      r.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream", ...headers }).end(body);
     } catch { r.writeHead(404).end("not found"); }
   });
   return new Promise((ok, no) => server.on("error", no).listen(port, "127.0.0.1", () => ok(server)));
 }
 
-function find() {
+/** Where the browser is, or undefined. */
+export function find() {
   const list = [process.env.CHROME, "C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"];
-  const hit = list.find((p) => p && existsSync(p));
-  if (!hit) throw new Error("Chrome was not found. Set CHROME to the path of the program.");
-  return hit;
+  return list.find((p) => p && existsSync(p));
 }
 
 export async function chrome() {
+  const program = find();
+  if (!program) throw new Error("Chrome was not found. Set CHROME to the path of the program.");
   const profile = mkdtempSync(join(tmpdir(), "hacek-"));
-  const child = spawn(find(), ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--hide-scrollbars",
+  const child = spawn(program, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--hide-scrollbars",
     "--force-color-profile=srgb", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
   const url = await new Promise((ok, no) => {
     let seen = "";
@@ -54,6 +55,7 @@ export async function chrome() {
     const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
     const cdp = (m, p) => send(m, p, sessionId);
     await cdp("Page.enable"); await cdp("Runtime.enable"); await cdp("Network.enable");
+    await cdp("Emulation.setFocusEmulationEnabled", { enabled: true });          // every page believes it is in front
     await cdp("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: scale, mobile: phone });
     heard.push((m) => { if (m.sessionId === sessionId && m.method === "Runtime.exceptionThrown") console.error("page error:", m.params.exceptionDetails.exception?.description); });
     const evaluate = async (expression) => {

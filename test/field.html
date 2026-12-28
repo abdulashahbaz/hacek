@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Fields for test/browser.test.mjs</title>
+<textarea id="a"></textarea>
+<textarea id="plain"></textarea>
+<form id="form"><input id="line" name="line"><button id="go">Go</button></form>
+<input id="mail" type="email">
+<script type="module">
+  import { attach, load } from "../src/hacek.js";
+  Object.assign(window, { attach, vi: await load("vi"), sent: [], ready: true });
+  document.querySelector("#form").addEventListener("submit", (e) => { e.preventDefault(); sent.push(new FormData(e.target).get("line")); });
+</script>

@@ -1,4 +1,4 @@
-import { attach, isLetter, load } from "../src/hacek.js";
+import { attach, isAccented, isLetter, isLoose, load } from "../src/hacek.js";
 import { guess, knows } from "../src/guess.js";
 import { RESULTS } from "./results.js";
 
@@ -19,13 +19,14 @@ const EXAMPLES = {
 };
 const langs = Object.keys(RESULTS);
 const models = {};
-let lang = "", handle = null, shown = 0, demo = 0, playing = -1, before = { text: "", who: [], h: null };
+const LONG = 3000;          // above this the accents are not drawn one by one any more
+let most = 0, lang = "", handle = null, shown = 0, demo = 0, playing = -1, before = { text: "", who: [], h: null };
 
 // ---- languages ----
 for (const l of langs) {
   const b = document.createElement("button");
   b.type = "button"; b.lang = l; b.dataset.lang = l; b.textContent = RESULTS[l].name;
-  b.onclick = () => { stopDemo(); choose(l).then((ok) => { if (ok && !field.value) play(); }); };
+  b.onclick = () => { ownText(); choose(l).then((ok) => { if (ok && !field.value) play(); }); };
   $(".langs").append(b);
 }
 
@@ -37,7 +38,7 @@ function choose(l) {
   row.scrollLeft = chosen.offsetLeft - (row.clientWidth - chosen.offsetWidth) / 2;
   try { history.replaceState(null, "", `#${l}`); } catch { /* some embeds forbid it */ }
   $("#snippet").textContent = `<script type="module">
-  import { attach } from "https://cdn.jsdelivr.net/gh/abdulashahbaz/hacek/src/hacek.js";
+  import { attach } from "https://cdn.jsdelivr.net/gh/abdulashahbaz/hacek@0.1.0/src/hacek.js";
   attach("textarea", "${l}");
 </script>`;
   $("#report").href = report(`Mistakes in ${RESULTS[l].name}`, "What I typed:\n\nWhat came out:\n\nWhat it should be:\n");
@@ -78,8 +79,9 @@ async function ready(l) {
     return false;
   }
   if (lang !== l) return false;
-  // another language reads the letters again from the start
-  const plain = handle ? before.h.strip(field.value) : field.value;
+  // another language reads the letters again from the start: only the accents that háček has put there go
+  const mine = handle && before.text === field.value ? before : null;
+  const plain = field.value.split("").map((c, i) => (mine?.who[i] === 1 ? mine.h.plain.get(c) ?? c : c)).join("");
   handle?.detach();
   field.value = plain;
   field.lang = l;
@@ -87,13 +89,23 @@ async function ready(l) {
   handle = attach(field, h, { onchange: draw });
   if (!field.value) draw({ text: "", who: [], open: [0, 0] });
   state.removeAttribute("aria-busy");
-  state.textContent = `${RESULTS[l].mb} MB, on your device. Nothing is sent.`;
+  idle();
   return true;
+}
+const idle = () => { if (lang && !(most > 0)) state.textContent = `${RESULTS[lang].mb} MB, on your device. Nothing is sent.`; };
+
+/** A long paste takes a while: say how far it is. */
+function progress(left) {
+  if (left > most) most = left;
+  if (left > 1500 || (left && most > 1500)) {
+    state.setAttribute("aria-busy", "true");
+    state.textContent = `Putting the accents back: ${Math.floor(100 * (1 - left / most))}%. You can go on typing.`;
+  } else if (most) { most = 0; state.removeAttribute("aria-busy"); idle(); }
 }
 
 // ---- another language than the chosen one? ----
 function suggest(text) {
-  const g = demo === playing || !knows(lang) ? null : guess(text, langs), other = g && g.lang !== lang && g.lead >= 14;
+  const g = demo === playing || !knows(lang) ? null : guess(text.slice(-600), langs), other = g && g.lang !== lang && g.lead >= 14;
   hint.hidden = !other;
   if (!other) return;
   if (g.lang === "en") return hint.replaceChildren("That looks like English, which has no accents to put back.");
@@ -104,7 +116,17 @@ function suggest(text) {
 }
 
 // ---- drawing: letters below, accents on top ----
-function draw({ text, who, open }) {
+function draw({ text, who, open, left = 0 }) {
+  progress(left);
+  const long = text.length > LONG;
+  sheet.classList.toggle("plain", long);
+  if (long) {                 // the field shows its own letters, the copy below only keeps the height
+    if (text.length !== before.text.length || !letters.textContent) { letters.textContent = text + "\u200b"; marks.textContent = ""; sheet.classList.add("long"); }
+    if (before.text !== text) forms.hidden = true;
+    before.text = text; before.who = who;
+    if (!left) suggest(text);
+    return;
+  }
   const end = text.endsWith("\n") || !text ? "\u200b" : "";
   letters.textContent = text + end;
   sheet.classList.toggle("long", text.length > 150);
@@ -117,8 +139,9 @@ function draw({ text, who, open }) {
   while (z < max - a && old[old.length - 1 - z] === text[text.length - 1 - z]) z++;
   const was = (i) => (i < old.length && old.length === text.length ? old[i] : i < a ? old[i] : i >= text.length - z ? old[i - text.length + old.length] : "");
   for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if ((before.h.plain.get(c) ?? c) !== c) {
+    let c = text[i];
+    while (!isLoose(text[i]) && isLoose(text[i + c.length])) c += text[i + c.length];       // a letter and its loose accents
+    if (c.length > 1 || isAccented(c)) {
       out.append(run); run = "";
       const el = document.createElement("i");
       el.textContent = c;
@@ -128,6 +151,7 @@ function draw({ text, who, open }) {
         if (was(i) !== c) { el.classList.add("new"); el.style.setProperty("--n", Math.min(n++, 24)); }
       }
       out.append(el);
+      i += c.length - 1;
     } else run += c;
   }
   out.append(run + end);
@@ -143,12 +167,18 @@ field.addEventListener("input", () => { if (!handle) letters.textContent = field
 // ---- the page shows what it does until somebody touches it ----
 const example = (on) => document.documentElement.classList.toggle("example", on);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const empty = () => { field.value = ""; field.dispatchEvent(new Event("input")); };
+/** The example ends and makes room for what a person wants to write. */
+function ownText() {
+  const shown = document.documentElement.classList.contains("example");
+  stopDemo();
+  if (shown && field.value) empty();
+}
 async function play(text = EXAMPLES[lang]?.[shown++ % EXAMPLES[lang].length]) {
   if (!text) return;                 // a new language without examples
   const me = playing = ++demo;
   example(true);
-  field.value = "";
-  field.dispatchEvent(new Event("input"));
+  empty();
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   for (const c of text) {
     if (me !== demo) return;
@@ -160,10 +190,24 @@ async function play(text = EXAMPLES[lang]?.[shown++ % EXAMPLES[lang].length]) {
 }
 function stopDemo() { demo++; example(false); }
 
-field.addEventListener("pointerdown", stopDemo);
-field.addEventListener("keydown", stopDemo);
+field.addEventListener("pointerdown", ownText);
+// whoever just begins to type means the field, wherever they are on the page
+const writes = (e) => (e.key.length === 1 ? !(e.ctrlKey || e.metaKey || e.altKey) || e.getModifierState("AltGraph") : /^(Backspace|Delete|Process|Unidentified|Dead)$/.test(e.key));
+document.addEventListener("keydown", (e) => {
+  const at = document.activeElement, free = at === document.body && document.documentElement.classList.contains("example") && e.key !== " ";
+  if (!writes(e) || (at !== field && !free)) return;
+  ownText();
+  if (free) field.focus({ preventScroll: true });
+}, true);
+document.addEventListener("paste", (e) => {
+  const at = document.activeElement;
+  if (at !== field && at !== document.body) return;
+  ownText();
+  if (at !== field) { field.focus(); document.execCommand("insertText", false, e.clipboardData.getData("text")); e.preventDefault(); }
+}, true);
 $("#example").onclick = () => { stopDemo(); handle && play(); };
-$("#own").onclick = $("#clear").onclick = () => { stopDemo(); field.value = ""; field.dispatchEvent(new Event("input")); field.focus(); };
+$("#own").onclick = () => { ownText(); field.focus(); };
+$("#clear").onclick = () => { stopDemo(); field.focus(); field.select(); if (!document.execCommand("delete")) empty(); };      // so that undo brings it back
 $("#copy").onclick = async () => {
   handle?.flush();
   try { await navigator.clipboard.writeText(field.value); }
@@ -172,16 +216,31 @@ $("#copy").onclick = async () => {
   setTimeout(() => ($("#copy").textContent = "Copy the text"), 1400);
 };
 
-// ---- tap a word to see its other forms ----
+// ---- tap a word, or press Alt and the down arrow in it, to see its other forms ----
 const report = (title, body) => `https://github.com/abdulashahbaz/hacek/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
-field.addEventListener("click", () => {
+const closeForms = () => { const inside = forms.contains(document.activeElement); forms.hidden = true; if (inside) field.focus(); };
+field.addEventListener("click", () => otherForms());
+field.addEventListener("keydown", (e) => {
+  if (!e.altKey || e.key !== "ArrowDown") return;
+  e.preventDefault();
+  handle?.flush();
+  otherForms();
+  if (!forms.hidden) forms.querySelector("button").focus();
+});
+forms.addEventListener("keydown", (e) => {
+  const step = { ArrowDown: 1, ArrowUp: -1 }[e.key], list = [...forms.children];
+  if (!step) return;
+  e.preventDefault();
+  list[(list.indexOf(document.activeElement) + step + list.length) % list.length].focus();
+});
+function otherForms() {
   forms.hidden = true;
   const t = field.value;
   let a = field.selectionStart, b = a;
   if (field.selectionEnd !== a || !handle) return;
   while (a > 0 && isLetter(t[a - 1])) a--;
   while (b < t.length && isLetter(t[b])) b++;
-  if (b - a < 1 || b === t.length && field.selectionStart === b) return;
+  if (b - a < 1 || isLoose(t[b]) || isLoose(t[a - 1]) || b === t.length && field.selectionStart === b) return;
   const word = t.slice(a, b), h = before.h;
   const list = h.alternatives(t, a, b, 5).filter((x) => x.p > 0.002).map((x) => x.word);      // rarer ones are not words at all
   const plain = h.strip(word);
@@ -190,7 +249,7 @@ field.addEventListener("click", () => {
   forms.replaceChildren(...all.map((w) => {
     const el = document.createElement("button");
     el.type = "button"; el.textContent = w; el.lang = lang;
-    el.onclick = () => { handle.choose(a, w); forms.hidden = true; };
+    el.onclick = () => { field.focus(); handle.choose(a, w); forms.hidden = true; };
     return el;
   }));
   const link = document.createElement("a");
@@ -204,9 +263,9 @@ field.addEventListener("click", () => {
   forms.hidden = false;
   forms.style.top = `${r.bottom - home.top + 4}px`;
   forms.style.left = `${Math.max(0, Math.min(r.left - home.left, home.width - forms.offsetWidth))}px`;
-});
+}
 forms.addEventListener("mousedown", (e) => e.preventDefault());      // the field keeps the focus, and phones their keyboard
-addEventListener("keydown", (e) => { if (e.key === "Escape") forms.hidden = true; });
+addEventListener("keydown", (e) => { if (e.key === "Escape") closeForms(); });
 addEventListener("pointerdown", (e) => { if (!forms.contains(e.target) && e.target !== field) forms.hidden = true; });
 
 // ---- numbers: how many of 100 words come out wrong ----

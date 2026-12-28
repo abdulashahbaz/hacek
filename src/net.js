@@ -27,6 +27,9 @@ export function encode(ch) {
   return v;
 }
 
+/** A letter that is one of a to z when its accents are taken off. */
+export const isLatin = (ch) => (encode(ch) & 0x7f) >= LETTER_A;
+
 export class Net {
   /** @param {ArrayBuffer} file a model written by train/export.py */
   constructor(file) {

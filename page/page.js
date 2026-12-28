@@ -25,7 +25,7 @@ let lang = "", handle = null, shown = 0, demo = 0, playing = -1, before = { text
 for (const l of langs) {
   const b = document.createElement("button");
   b.type = "button"; b.lang = l; b.dataset.lang = l; b.textContent = RESULTS[l].name;
-  b.onclick = () => { stopDemo(); choose(l).then(() => (field.value ? 0 : play())); };
+  b.onclick = () => { stopDemo(); choose(l).then((ok) => { if (ok && !field.value) play(); }); };
   $(".langs").append(b);
 }
 
@@ -49,25 +49,35 @@ async function bytes(l) {
   const say = (got) => { if (lang === l) state.textContent = `Loading ${RESULTS[l].name}: ${(got / 1e6).toFixed(1)} of ${RESULTS[l].mb} MB. Start typing.`; };
   state.setAttribute("aria-busy", "true");      // a screen reader hears the end, not every step
   say(0);
-  const r = await fetch(new URL(`../models/${l}.bin`, import.meta.url));
+  const url = new URL(`../models/${l}.bin`, import.meta.url), r = await fetch(url);
   if (!r.ok) throw new Error(`${r.status}`);
   const parts = [], reader = r.body.getReader();
   for (let got = 0; ;) {
     const { done, value } = await reader.read();
-    if (done) return new Blob(parts).arrayBuffer();
+    if (done) { const all = new Blob(parts); keep(url, all); return all.arrayBuffer(); }
     parts.push(value);
     say(got += value.length);
   }
 }
 
+/** On the first visit no worker looks after the page yet, so it keeps the model itself, for a time without a connection. */
+function keep(url, blob) {
+  if (!("serviceWorker" in navigator) || navigator.serviceWorker.controller || !globalThis.caches) return;
+  caches.open("hacek-1").then((copy) => copy.put(url, new Response(blob))).catch(() => { /* no room, or a private window */ });
+}
+
+/** True once the language is there and still the chosen one. */
 async function ready(l) {
   if (!models[l]) {
     models[l] = load(l, bytes);
     models[l].catch(() => delete models[l]);
   }
   let h;
-  try { h = await models[l]; } catch { state.textContent = "The language could not be loaded. Check the connection and choose it again."; return; }
-  if (lang !== l) return;
+  try { h = await models[l]; } catch {
+    if (lang === l) { state.removeAttribute("aria-busy"); state.textContent = `${RESULTS[l].name} could not be loaded. Check the connection and choose it again.`; }
+    return false;
+  }
+  if (lang !== l) return false;
   // another language reads the letters again from the start
   const plain = handle ? before.h.strip(field.value) : field.value;
   handle?.detach();
@@ -78,6 +88,7 @@ async function ready(l) {
   if (!field.value) draw({ text: "", who: [], open: [0, 0] });
   state.removeAttribute("aria-busy");
   state.textContent = `${RESULTS[l].mb} MB, on your device. Nothing is sent.`;
+  return true;
 }
 
 // ---- another language than the chosen one? ----
@@ -145,7 +156,7 @@ async function play(text = EXAMPLES[lang]?.[shown++ % EXAMPLES[lang].length]) {
     field.dispatchEvent(new Event("input"));
     if (!calm) await wait(c === " " ? 130 : 55 + Math.random() * 50);
   }
-  if (me === demo) handle.flush();
+  if (me === demo) handle?.flush();
 }
 function stopDemo() { demo++; example(false); }
 
@@ -218,7 +229,7 @@ const minutes = langs.map((l) => RESULTS[l].minutes).filter(Boolean);
 if (minutes.length) $("#trained").textContent = `That took ${Math.round(Math.min(...minutes))} to ${Math.round(Math.max(...minutes))} minutes for a language.`;
 
 const wanted = location.hash.slice(1);
-choose(langs.includes(wanted) ? wanted : "vi").then(() => { if (!field.value) play(); });
+choose(langs.includes(wanted) ? wanted : "vi").then((ok) => { if (ok && !field.value) play(); });
 
 // ---- the next visit works without a connection ----
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {

@@ -8,15 +8,15 @@ export const RESULTS = {
    "words": 57707,
    "nothing": 14.45,
    "lexicon": 71.55,
-   "hacek": 94.16,
+   "hacek": 94.15,
    "sentences": 64.4
   },
   "wiki": {
    "words": 28963,
    "nothing": 20.28,
    "lexicon": 74.87,
-   "hacek": 97.07,
-   "sentences": 44.6
+   "hacek": 97.05,
+   "sentences": 44.3
   }
  },
  "cs": {
@@ -34,7 +34,7 @@ export const RESULTS = {
    "words": 22011,
    "nothing": 52.59,
    "lexicon": 95.8,
-   "hacek": 98.08,
+   "hacek": 98.07,
    "sentences": 54.7
   }
  },
@@ -72,8 +72,8 @@ export const RESULTS = {
    "words": 22464,
    "nothing": 74.02,
    "lexicon": 97.04,
-   "hacek": 99.11,
-   "sentences": 74.2
+   "hacek": 99.06,
+   "sentences": 73.4
   }
  },
  "hu": {
@@ -104,13 +104,13 @@ export const RESULTS = {
    "nothing": 59.1,
    "lexicon": 96.94,
    "hacek": 99.27,
-   "sentences": 96.6
+   "sentences": 96.5
   },
   "wiki": {
    "words": 19108,
    "nothing": 58.09,
    "lexicon": 96.56,
-   "hacek": 98.96,
+   "hacek": 98.95,
    "sentences": 76.9
   }
  },
@@ -129,8 +129,8 @@ export const RESULTS = {
    "words": 24816,
    "nothing": 82.91,
    "lexicon": 97.59,
-   "hacek": 99.29,
-   "sentences": 78.5
+   "hacek": 99.28,
+   "sentences": 78.4
   }
  },
  "es": {

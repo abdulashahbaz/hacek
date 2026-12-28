@@ -40,6 +40,37 @@ def quantize_(net):
     return packed
 
 
+def unpack(lang, device="cpu"):
+    """The way back: the network out of models/<lang>.bin, so that we measure what people get."""
+    raw = (ROOT / "models" / f"{lang}.bin").read_bytes()
+    at = 8 + struct.unpack("<I", raw[4:8])[0]
+    info, ab = json.loads(raw[8:at]), Alphabet(lang)
+    net = Net(ab.valid, info["d"], info["h"], [tuple(s) for s in info["shape"]])
+    state = net.state_dict()
+
+    def take(kind, n):
+        nonlocal at
+        a = np.frombuffer(raw, kind, n, at)
+        at += a.nbytes
+        return a
+
+    def matrix(name):
+        p = state[name]
+        scale = take("<f4", len(p))
+        p.copy_(torch.from_numpy(take("i1", p.numel()).reshape(len(p), -1) * scale[:, None]).reshape(p.shape))
+
+    def floats(name):
+        state[name].copy_(torch.from_numpy(take("<f4", state[name].numel()).copy()).reshape(state[name].shape))
+
+    matrix("letter.weight"), floats("case")
+    for i in range(len(net.blocks)):
+        b = f"blocks.{i}."
+        matrix(b + "mix.weight"), floats(b + "norm.g"), matrix(b + "up.weight"), floats(b + "up.bias"), matrix(b + "down.weight")
+    floats("norm.g"), matrix("head.weight"), floats("head.bias")
+    assert at == len(raw), "the file is longer or shorter than the network"
+    return net.to(device).eval(), ab
+
+
 def export(lang, source=None):
     net, ab, c = load(source or ROOT / "runs" / lang / "final.pt")
     packed = quantize_(net)

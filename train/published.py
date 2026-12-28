@@ -6,7 +6,7 @@ The test set is part of the corpus by Jakub Náplava, Milan Straka, Pavel Straň
 and Jan Hajič (http://hdl.handle.net/11234/1-2607, CC BY-NC-SA 4.0). data.py
 downloads it into data/, for measuring only: it is not used for training and it
 is not in this repository. The published numbers are the "alpha-word accuracy"
-in table 6 of https://aclanthology.org/L18-1247.pdf.
+in table 6 of https://aclanthology.org/L18-1247.pdf. Ours is measured on models/<lang>.bin.
 
 Turkish is a special case. The table the authors strip accents with
 (https://github.com/arahusky/diacritics_restoration, data/diacritization_stripping_data.py)
@@ -19,8 +19,8 @@ import json, re, sys
 import numpy as np
 import torch
 
-from data import DATA
-from export import ROOT, load, quantize_
+from data import DATA, LINDAT_IDS, fetch_lindat
+from export import ROOT, unpack
 from letters import IGNORE, LETTER_A, clean
 from model import predict
 from score import word_hits
@@ -36,8 +36,13 @@ def main(langs):
     print("                                 most frequent form            published: most        network and")
     print("language                words    in our training text   háček   frequent form  network  language model")
     for lang in langs:
-        net, ab, _ = load(ROOT / "runs" / lang / "final.pt", device)
-        quantize_(net)
+        if lang not in LINDAT_IDS:
+            print(f"{lang} is not in the published test set")
+            continue
+        net, ab = unpack(lang, device)
+        if not (DATA / lang / "lindat.txt").exists():
+            (DATA / lang).mkdir(parents=True, exist_ok=True)
+            fetch_lindat(ab, DATA / lang / "lindat.txt")
         lex = json.loads((ROOT / "bench" / "lexicon" / f"{lang}.json").read_text(encoding="utf-8"))
         text = clean((DATA / lang / "lindat.txt").read_text(encoding="utf-8"), lang)
         gap = max(net.reach) + 1

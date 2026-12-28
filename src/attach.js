@@ -14,6 +14,13 @@ const SLICE = 240;       // a long paste is worked through in pieces of this siz
 const SOON = 2000;       // Enter finishes this much of it at once
 const MEMORY = 400000;   // characters remembered for undo and redo
 
+// The field in which an input method is putting a word together. Watched from the start, because a model may arrive
+// in the middle of a word, and writing into the field then would double its letters.
+let composing = null;
+for (const name of ["compositionstart", "compositionend"]) {
+  globalThis.document?.addEventListener(name, (e) => { composing = name === "compositionstart" ? e.composedPath()[0] : null; }, true);
+}
+
 /**
  * @param {HTMLTextAreaElement|HTMLInputElement|string} field the field, or a selector
  * @param {import("./hacek.js").Hacek|string} hacek a loaded language, or its code: then this returns a promise
@@ -33,6 +40,8 @@ export function attach(field, hacek, options = {}) {
   const { look = 3, pause = 700, onchange } = options, page = field.ownerDocument;
   let text = "", who = new Uint8Array(0), busy = false, quiet = false, timer = 0, removed = null, open = [0, 0];
   let waiting = null, soon = 0;       // the part of a long paste that is still to do
+  let late = composing === field;     // we came in the middle of a word: the whole text is still to do after it
+  let chosen = 0, cut = -1;           // letters selected before this key; where the last single letter was taken away
   const past = new Map();             // text -> { who, caret }, for undo and redo
   let kept = 0;
 
@@ -77,13 +86,16 @@ export function attach(field, hacek, options = {}) {
     while (a < max && text[a] === now[a]) a++;
     while (z < max - a && text[text.length - 1 - z] === now[now.length - 1 - z]) z++;
     const gone = text.slice(a, text.length - z), goneWho = who.slice(a, text.length - z), end = now.length - z;
+    // Only one letter at a time is a correction. Whoever takes away more, or a whole word letter by letter, starts anew.
+    const single = gone.length === 1 && chosen < 2, less = single && end === a, inside = inWord(now[a - 1] ?? "") || inWord(now[a] ?? "");
+    const anew = less && !inside && (cut === a || cut === a + 1);
     const next = new Uint8Array(now.length);
     next.set(who.subarray(0, a));
     next.set(who.subarray(text.length - z), end);
     for (let i = a; i < end; i++) {
       const mine = isAccented(now[i]) || isLoose(now[i]);
       // the same letter came back without our accent: that was on purpose
-      const before = i - a < gone.length && goneWho[i - a] === BY_HACEK ? gone[i - a] : removed?.at === i ? removed.ch : "";
+      const before = i === a && single && goneWho[0] === BY_HACEK ? gone : removed?.at === i ? removed.ch : "";
       const undone = before && plain(before) === now[i];
       if (mine || undone) next[i] = BY_PERSON;
     }
@@ -94,7 +106,10 @@ export function attach(field, hacek, options = {}) {
     }
     const moved = (p) => (p <= a ? p : Math.max(a, p + now.length - text.length));
     if (waiting) waiting = waiting.map(moved);
-    removed = end === a && gone && goneWho[0] === BY_HACEK ? { at: a, ch: gone[0] } : end > a ? null : removed;
+    if (less && !anew && goneWho[0] === BY_HACEK) removed = { at: a, ch: gone };
+    else if (end > a || anew || gone.length > 1) removed = null;
+    if (gone || end > a) cut = less && inWord(gone) ? a : -1;
+    chosen = 0;
     text = now; who = next;
     return [a, end];
   }
@@ -129,6 +144,7 @@ export function attach(field, hacek, options = {}) {
   }
   const later = safely(() => {
     if (!waiting) return;
+    if (composing === field) { soon = setTimeout(later, 100); return; }
     const [a, b] = waiting;
     waiting = null;
     work(a, Math.min(b, text.length), true);
@@ -192,6 +208,16 @@ export function attach(field, hacek, options = {}) {
     };
   }
 
+  /** Just before a key does its work: has the page changed the text itself, as a chat does that empties its field? */
+  const onbeforeinput = safely(() => {
+    if (busy) return;
+    chosen = field.selectionEnd - field.selectionStart;
+    if (field.value === text || late) return;
+    const n = chosen;
+    notice();
+    removed = null; cut = -1; chosen = n;
+  });
+
   const oninput = safely((e) => {
     if (busy) return;
     clearTimeout(timer);
@@ -212,8 +238,9 @@ export function attach(field, hacek, options = {}) {
     }
     remember();
     if (!e?.isComposing) {
-      work(a, b, false);
-      timer = setTimeout(safely(() => { if (field.value === text) { work(b, b, true); tell(); } }), pause);
+      if (late) work(0, text.length, false); else work(a, b, false);
+      late = false;
+      timer = setTimeout(safely(() => { if (field.value === text && composing !== field) { work(b, b, true); tell(); } }), pause);
     }
     tell();
   });
@@ -237,14 +264,21 @@ export function attach(field, hacek, options = {}) {
   const flush = safely(() => settle(Infinity)), onblur = safely(() => settle(0));
   // before the page hears of it: what is sent has its accents
   const onsubmit = (e) => { if (field.form && e.target === field.form) flush(); };
-  const onkeydown = safely((e) => { if (e.target === field && e.key === "Enter" && !e.isComposing) settle(SOON); });
+  const onkeydown = safely((e) => {
+    if (e.target !== field || e.isComposing) return;
+    if (e.key === "Enter") settle(SOON); else if (e.key === "Tab") settle(0);
+  });
+  // The last word is finished before the field is left: only a field with the focus can be written to in a way that undo understands
+  const onpointerdown = safely((e) => { if (page.activeElement === field && e.target !== field && composing !== field) settle(0); });
 
+  field.addEventListener("beforeinput", onbeforeinput);
   field.addEventListener("input", oninput);
   field.addEventListener("compositionend", oninput);
   field.addEventListener("blur", onblur);
   page.addEventListener?.("submit", onsubmit, true);
   page.addEventListener?.("keydown", onkeydown, true);
-  if (field.value) safely(() => { notice(); work(0, text.length, true); tell(); })();
+  page.addEventListener?.("pointerdown", onpointerdown, true);
+  if (field.value && !late) safely(() => { notice(); work(0, text.length, true); tell(); })();
 
   return {
     flush,
@@ -260,11 +294,13 @@ export function attach(field, hacek, options = {}) {
     detach() {
       clearTimeout(timer);
       clearTimeout(soon);
+      field.removeEventListener("beforeinput", onbeforeinput);
       field.removeEventListener("input", oninput);
       field.removeEventListener("compositionend", oninput);
       field.removeEventListener("blur", onblur);
       page.removeEventListener?.("submit", onsubmit, true);
       page.removeEventListener?.("keydown", onkeydown, true);
+      page.removeEventListener?.("pointerdown", onpointerdown, true);
     },
   };
 }

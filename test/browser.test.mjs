@@ -124,6 +124,40 @@ test("words from an input method are left alone until they are finished", { skip
   assert.equal(await p.value(), "tôi không bie");
 });
 
+test("a model that arrives while an input method is at work waits for the end of the word", { skip }, async () => {
+  const p = await fields();
+  const compose = (s) => p.cdp("Input.imeSetComposition", { text: s, selectionStart: s.length, selectionEnd: s.length });
+  await p.evaluate(`h.detach(); document.querySelector("#a").value = ""`);
+  await p.type("toi khong biet ");
+  await compose("tie");
+  await p.evaluate(`window.h = attach("#a", vi)`);
+  await nap(900);
+  assert.equal(await p.value(), "toi khong biet tie");
+  await compose("tieng");
+  await p.paste("tieng");
+  await p.type(" ");
+  assert.equal(await p.value(), "tôi không biết tiếng ");
+});
+
+test("undo still works after leaving the field in the middle of a word", { skip }, async () => {
+  const click = async (p, q) => {
+    const box = await p.evaluate(`(({ x, y }) => ({ x: x + 9, y: y + 9 }))(document.querySelector("${q}").getBoundingClientRect())`);
+    for (const type of ["mousePressed", "mouseReleased"]) await p.cdp("Input.dispatchMouseEvent", { type, ...box, button: "left", clickCount: 1 });
+  };
+  for (const leave of [(p) => p.press("Tab", 9), (p) => click(p, "#plain"), (p) => click(p, "#go")]) {
+    const p = await fields();
+    await p.type("hom nay troi dep");
+    await leave(p);
+    await nap(100);
+    assert.notEqual(await p.evaluate("document.activeElement.id"), "a");
+    const full = await p.value();
+    assert.match(full, /^hôm nay .*[^a-z ][a-z]*$/);       // the last word too
+    await p.evaluate(`document.querySelector("#a").focus()`);
+    await p.all("undo"); assert.equal(await p.value(), "");
+    await p.all("redo"); assert.equal(await p.value(), full);
+  }
+});
+
 test("a paste of 60,000 characters does not stop the page", { skip }, async () => {
   const p = await fields(), n = 60000;
   const r = await p.evaluate(`(async () => {
@@ -188,6 +222,19 @@ test("the page: typing straight after choosing a language goes into the field", 
   await p.evaluate(`document.querySelector('.langs [data-lang=pl]').focus()`);
   await p.key(" ");
   assert.match(await p.value(), /^\S+ příliš $/);
+});
+
+test("the page: a new language leaves the caret where it is", { skip }, async () => {
+  const p = await thePage();
+  await p.evaluate(`document.querySelector("#field").focus()`);
+  await p.type("xx toi khong yy");
+  await nap(900);
+  await p.evaluate(`document.querySelector("#field").setSelectionRange(3, 3)`);
+  await p.evaluate(`document.querySelector('.langs [data-lang=cs]').click()`);
+  await p.until(`document.querySelector("#field").lang === "cs"`);
+  await p.evaluate(`document.querySelector("#field").focus()`);
+  await p.type("abc ");
+  assert.equal(await p.evaluate(`document.querySelector("#field").value.normalize("NFD").replace(/[\u0300-\u036f]/g, "")`), "xx abc toi khong yy");
 });
 
 test("the page: accents of other languages are drawn, and changing the language keeps what a person typed", { skip }, async () => {

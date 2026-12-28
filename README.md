@@ -96,7 +96,7 @@ Only accents. The network does not write text: for every letter it chooses among
 never `o`. Take the accents away and the text is the same as before, letter for letter, and as long as before. `npm test` checks that with random input,
 for every language. **A wrong accent can still make another word**: the name Tom becomes `tôm`, a shrimp.
 
-These stay as you typed them: accents of any language, letters you corrected back, web and mail addresses and everything else of the form `x.y`, `@names`,
+These stay as you typed them: accents of any language, letters you corrected back one at a time (take away the `ô`, type `o`), web and mail addresses and everything else of the form `x.y`, `@names`,
 `#tags`, paths, `code` and code between lines of three backticks, words that mix letters and digits, and letters whose accent is a character of its own
 (macOS sometimes writes them that way). While you type `adevarul.ro` háček cannot know yet that it is an address: it writes `adevărul`, and takes the accent back
 when the dot and the next letter come. The same happens with an `@`. Somebody who types with accents anyway is left in peace: after two such words
@@ -106,7 +106,8 @@ háček stops touching their plain ones.
 
 - **Forms.** The last word gets its accents before a form is sent and before an Enter key reaches your code. If you send with a button of your own, call
   `flush()` on what `attach()` returns. After every change the field fires an `input` event, so frameworks notice.
-- **Undo** works. After undo and redo nothing is written until the next key.
+- **Undo** works, also after Tab or a click somewhere else. After undo and redo nothing is written until the next key. If your code takes the
+  focus away while a word is unfinished, or a phone closes its keyboard, háček can only write that last word past the browser's undo.
 - **A security policy** (CSP) must allow WebAssembly: `script-src https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src https://cdn.jsdelivr.net`, or `'self'`
   in place of the address if you host the files yourself.
 - **Long texts** are done in pieces, about 6,000 characters a second, and the page stays usable meanwhile. `onchange` tells how many are `left`.

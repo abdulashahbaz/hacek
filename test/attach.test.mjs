@@ -92,6 +92,40 @@ test("a letter somebody corrects back stays corrected", () => {
   assert.ok(f.value.startsWith("toi "), f.value);
 });
 
+test("a one-letter word can be corrected back too", async () => {
+  const [f] = make({}, await of("pt"));
+  f.keys("ela e bonita ");
+  assert.equal(f.value, "ela é bonita ");
+  f.setSelectionRange(5, 5); f.back(); f.keys("e");
+  f.setSelectionRange(f.value.length, f.value.length); f.keys("mesmo ");
+  assert.equal(f.value, "ela e bonita mesmo ");
+});
+
+test("a new text is no correction of the old one", () => {
+  const again = {
+    "the page empties the field": (f) => { f.set(""); f.heard.beforeinput?.forEach((g) => g({})); },
+    "the page empties the field, and nobody says so": (f) => f.set(""),
+    "everything is chosen and typed over": (f) => f.setSelectionRange(0, f.value.length),
+    "everything is taken away with one key": (f) => { f.setSelectionRange(0, f.value.length); f.put("", "deleteWordBackward"); },
+    "everything is taken away letter by letter": (f) => f.back(f.value.length),
+  };
+  for (const [how, empty] of Object.entries(again)) {
+    for (const [first, then, wanted] of [["Toi di hoc ", "Toi an com ", "Tôi ăn cơm "], ["Duoc ma ", "Duoc ma ", "Được mà "]]) {
+      const [f] = make();
+      f.keys(first);
+      empty(f);
+      f.keys(then);
+      assert.equal(f.value, wanted, how);
+    }
+  }
+  const [f] = make();                                    // the shortest answer there is
+  f.keys("Co ");
+  const short = f.value;
+  assert.notEqual(short, "Co ");
+  f.set(""); f.hear("beforeinput"); f.keys("Co ");
+  assert.equal(f.value, short);
+});
+
 test("an accent typed by a person is never touched, nor the rest of that word", () => {
   const [f] = make();
   f.keys("tối khong biet ");

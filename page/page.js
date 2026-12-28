@@ -83,7 +83,11 @@ async function ready(l) {
   const mine = handle && before.text === field.value ? before : null;
   const plain = field.value.split("").map((c, i) => (mine?.who[i] === 1 ? mine.h.plain.get(c) ?? c : c)).join("");
   handle?.detach();
-  field.value = plain;
+  if (field.value !== plain) {
+    const { selectionStart, selectionEnd } = field;
+    field.value = plain;                          // this sends the caret to the end
+    field.setSelectionRange(selectionStart, selectionEnd);
+  }
   field.lang = l;
   before = { text: "", who: [], h };
   handle = attach(field, h, { onchange: draw });

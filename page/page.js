@@ -13,8 +13,8 @@ const EXAMPLES = {
   ro: ["multumesc, ne vedem maine dimineata", "stiu ca iti place cafeaua fara zahar", "in fata casei este o gradina frumoasa"],
   hu: ["koszonom szepen, holnap talalkozunk", "nem tudom, hol van a kulcsom", "arvizturo tukorfurogep"],
   tr: ["bugun hava cok guzel, disari cikalim mi", "tesekkur ederim, yarin gorusuruz", "Istanbulda yasiyorum ama Izmirliyim"],
-  fr: ["la ou il a mange, le garcon etait tres decu", "j'ai deja recu ta lettre, a bientot", "ou est passe le the que j'ai prepare?"],
-  es: ["manana sera otro dia, el nino esta aqui", "si, ya se que tu no estas en tu casa", "cuantos anos tienes? yo cumpli treinta"],
+  fr: ["la ou il a mange, le garcon etait tres content", "j'ai deja recu ta lettre, a bientot", "ou est passe le the que j'ai prepare?"],
+  es: ["manana sera otro dia, el nino esta aqui", "si, ya se que tu no estas en tu casa", "¿cuantos anos tienes? yo cumpli treinta"],
   pt: ["amanha nao vou trabalhar, voce vem?", "a minha irma esta na praca com as criancas", "obrigado, ate logo, foi otimo"],
 };
 const langs = Object.keys(RESULTS);

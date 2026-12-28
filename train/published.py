@@ -25,16 +25,17 @@ from letters import IGNORE, LETTER_A, clean
 from model import predict
 from score import word_hits
 
-#            most frequent form, their network, with a language model on top
-PUBLISHED = dict(vi=(71.64, 97.55, 97.73), ro=(85.33, 97.99, 98.37), cs=(95.90, 98.71, 99.06), pl=(97.08, 99.03, 99.55),
-                 sk=(97.34, 98.84, 99.09), hu=(97.49, 99.02, 99.29), fr=(97.93, 99.54, 99.71), tr=(98.78, 99.18, 99.28),
-                 es=(99.11, 99.58, 99.65), hr=(99.31, 99.51, 99.67))
+#                most frequent form, counting with neighbours ("Corpus"), network, network and language model
+PUBLISHED = dict(vi=(71.64, 86.39, 97.55, 97.73), ro=(85.33, 90.46, 97.99, 98.37), cs=(95.90, 98.14, 98.71, 99.06),
+                 pl=(97.08, 98.41, 99.03, 99.55), sk=(97.34, 98.37, 98.84, 99.09), hu=(97.49, 98.32, 99.02, 99.29),
+                 fr=(97.93, 99.31, 99.54, 99.71), tr=(98.78, 99.05, 99.18, 99.28), es=(99.11, 99.53, 99.58, 99.65),
+                 hr=(99.31, 99.47, 99.51, 99.67))
 
 
 def main(langs):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print("                                 most frequent form            published: most        network and")
-    print("language                words    in our training text   háček   frequent form  network  language model")
+    print("                              ours              published")
+    print("language                words  counted  háček   counted  with neighbours  network  and language model")
     for lang in langs:
         if lang not in LINDAT_IDS:
             print(f"{lang} is not in the published test set")
@@ -62,9 +63,9 @@ def main(langs):
         def row(label, known, published=""):
             ours = word_hits(x, y, np.where(known, y, pred), same)
             simple = word_hits(x, nothing, pred, count_ok | known)
-            print(f"{label:20} {len(ours):9,}      {100 * simple.mean():.2f}%             {100 * ours.mean():.2f}%   {published}", flush=True)
+            print(f"{label:20} {len(ours):9,}  {100 * simple.mean():.2f}%  {100 * ours.mean():.2f}%  {published}", flush=True)
 
-        numbers = "       ".join(f"{v:.2f}%" for v in PUBLISHED[lang]) if lang in PUBLISHED else "not published"
+        numbers = "{:.2f}%   {:.2f}%           {:.2f}%   {:.2f}%".format(*PUBLISHED[lang])
         an_i = (x == LETTER_A + 8) & (y != IGNORE) & (lang == "tr")
         row(lang, an_i, numbers)
         if lang == "tr":

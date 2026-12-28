@@ -22,7 +22,7 @@ const langs = args.filter((a) => !a.startsWith("--"));
 if (!langs.length) langs.push(...readdirSync(here("../models/")).filter((f) => f.endsWith(".bin")).map((f) => f.slice(0, -4)));
 const LIMIT = 6000;      // sentences per language, unless --all
 
-export async function everyday(lang) {
+export async function everyday(lang, every = all) {
   const file = here(`../data/${lang}/tatoeba.txt`);
   if (!existsSync(file)) {
     const url = `https://downloads.tatoeba.org/exports/per_language/${ISO[lang]}/${ISO[lang]}_sentences.tsv.bz2`;
@@ -47,7 +47,7 @@ export async function everyday(lang) {
     writeFileSync(file, [...seen].join("\n"));
   }
   const lines = readFileSync(file, "utf8").split("\n").filter(Boolean);
-  const step = all ? 1 : Math.max(1, Math.floor(lines.length / LIMIT));
+  const step = every ? 1 : Math.max(1, Math.floor(lines.length / LIMIT));
   return lines.filter((_, i) => i % step === 0);
 }
 

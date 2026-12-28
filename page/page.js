@@ -205,9 +205,11 @@ function numbers(kind) {
     const r = RESULTS[l][kind];
     return `<tr><th scope="row" lang="${l}">${RESULTS[l].name}</th>${cell(100 - r.nothing, "a")}${cell(100 - r.lexicon, "b")}${cell(100 - r.hacek, "c")}</tr>`;
   }).join("");
-  $(".results").innerHTML = `<p>Wrong words out of 100, in text the network has never seen.</p>
+  $(".results").innerHTML = `<p>Vietnamese is the hardest: almost every word needs an accent. Wrong words out of 100, in text the network has never seen:</p>
     <div class="kinds" role="group" aria-label="Kind of text">${Object.entries(KINDS).map(([k, t]) => `<button type="button" data-kind="${k}" aria-pressed="${k === kind}">${t}</button>`).join("")}</div>
-    <table><thead><tr><td></td><th scope="col">typed without accents</th><th scope="col">each word in its most frequent form</th><th scope="col">háček</th></tr></thead><tbody>${rows}</tbody></table>`;
+    <table><thead><tr><td></td><th scope="col">typed without accents</th><th scope="col">each word in its most frequent form</th><th scope="col">háček</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="small">Measure it yourself: <code>node bench/bench.mjs</code>. Published networks of about 30 MB are still a little better in most of these languages,
+      <a href="https://github.com/abdulashahbaz/hacek#how-often-is-it-right">here is the comparison</a>.</p>`;
   for (const b of document.querySelectorAll(".kinds button")) b.onclick = () => numbers(b.dataset.kind);
 }
 numbers("everyday");

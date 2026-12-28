@@ -67,6 +67,9 @@ header .code { margin-left: auto; }
 .say .results, .say pre { max-width: none; }
 pre { overflow-x: auto; background: var(--ink); color: var(--paper); padding: 16px 20px; font: 15px/1.6 ui-monospace, Consolas, Menlo, monospace; }
 .small { font-size: 15px; }
+.results .small { padding-top: 16px; max-width: 68ch; }
+code { font-family: ui-monospace, Consolas, Menlo, monospace; font-size: .95em; }
+pre code { font-size: inherit; }
 
 .kinds { display: flex; gap: 22px; padding: 10px 0 14px; }
 .kinds button { padding: 5px 0; opacity: .62; border-bottom: 3px solid transparent; }

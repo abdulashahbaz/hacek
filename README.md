@@ -11,7 +11,7 @@ A small neural network for each language, trained by us from scratch, runs in yo
 
 ```html
 <script type="module">
-  import { attach } from "https://cdn.jsdelivr.net/gh/abdulashahbaz/hacek/src/hacek.js";
+  import { attach } from "https://cdn.jsdelivr.net/gh/abdulashahbaz/hacek@0.1.0/src/hacek.js";
   attach("textarea", "vi");
 </script>
 ```
@@ -41,13 +41,13 @@ Words right out of 100, in text the networks have not seen. Words that need no a
 
 | | typed without accents | most frequent form | **háček** | háček, whole sentences | háček, chat style | Wikipedia: most frequent form | Wikipedia: **háček** |
 |---|--:|--:|--:|--:|--:|--:|--:|
-| Vietnamese | 14.45 | 71.55 | **94.16** | 64 | 92.34 | 74.87 | **97.07** |
-| Czech | 54.67 | 96.26 | **98.11** | 91 | 97.60 | 95.80 | **98.08** |
+| Vietnamese | 14.45 | 71.55 | **94.15** | 64 | 92.34 | 74.87 | **97.05** |
+| Czech | 54.67 | 96.26 | **98.11** | 91 | 97.60 | 95.80 | **98.07** |
 | Polish | 62.38 | 97.33 | **99.06** | 96 | 98.79 | 97.91 | **99.38** |
-| Romanian | 69.71 | 96.19 | **98.74** | 92 | 98.24 | 97.04 | **99.11** |
+| Romanian | 69.71 | 96.19 | **98.74** | 92 | 98.24 | 97.04 | **99.06** |
 | Hungarian | 60.89 | 96.16 | **98.05** | 90 | 97.77 | 96.34 | **98.27** |
-| Turkish | 59.10 | 96.94 | **99.27** | 97 | 98.83 | 96.56 | **98.96** |
-| French | 86.13 | 95.90 | **99.42** | 96 | 99.42 | 97.59 | **99.29** |
+| Turkish | 59.10 | 96.94 | **99.27** | 97 | 98.83 | 96.56 | **98.95** |
+| French | 86.13 | 95.90 | **99.42** | 96 | 99.42 | 97.59 | **99.28** |
 | Spanish | 86.62 | 95.75 | **98.70** | 91 | 97.68 | 99.01 | **99.48** |
 | Portuguese | 83.28 | 96.37 | **99.02** | 93 | 98.65 | 98.12 | **99.28** |
 
@@ -69,14 +69,18 @@ kept out of the training. A word counts only if every letter in it is right. "Ch
 | French | 97.88 | 97.93 | 99.31 | **99.44** |  | 99.54 | 99.71 |
 | Spanish | 99.02 | 99.11 | 99.53 | **99.42** |  | 99.58 | 99.65 |
 
-`python train/published.py vi cs pl ro hu tr fr es` prints our two columns and theirs (it needs the packages under "Train your own" and fetches the test set).
+`python train/published.py vi cs pl ro hu tr fr es` prints our two columns and theirs. It needs the packages under "Train your own", fetches the test set, and counts the most
+frequent form in the training text, which `python train/data.py` must have fetched before (without it, that column stays empty). The last column is the best
+number in their table for every language.
 "Counting with neighbours" is their stronger method without a network: it also looks at the words next to a word. The network of 2022 is
 [the closest relative](https://arxiv.org/abs/2201.06757) (table 7), 10 MB and in the browser, too. Both papers opened on 28 December 2026.
 
 - **Turkish is harder for us than the table shows.** Their input still tells `ı` from `i`
   ([their table of letters](https://github.com/arahusky/diacritics_restoration/blob/master/data/diacritization_stripping_data.py) has no entry for `ı`),
   so in this table we get the same help. Without it, which is how people type, háček has 98.15% of these words right and the most frequent form 96.67%.
-- **The first Romanian number looks too low to us.** The most frequent form gets 95.83% when we count it, not 85.33%. We do not know why.
+- **Why their Romanian count is ten points lower than ours:** probably old letters. The test set writes `ș` and `ț` with a comma, but in the beginning of their web text,
+  1.8 million characters, the older `ş` and `ţ` with a cedilla are almost twice as frequent, and a method that learned those gets every such word wrong. If we count all
+  words with `ș` or `ț` as wrong, our 95.83% becomes 84.64%. háček writes the comma and leaves a cedilla that you typed as it is.
 - **Are test sentences in the training text?** `python train/leaks.py vi cs ...` looks for every sentence of eight words or more, word for word: 2 of 826,815 from Tatoeba,
   none of the Wikipedia paragraphs, 3 of 216,972 of the published test set.
 
@@ -84,13 +88,27 @@ kept out of the training. A word counts only if every letter in it is right. "Ch
 longer than 4.6 and 35 ms: `node bench/browser.mjs vi`. The first visit loads 2.1 MB and is ready after 2.2 seconds at 10 Mbit/s. In Node about 10,000 characters
 a second: `node bench/speed.mjs vi`.
 
-## What it never does
+## What it can change
 
-The network does not write text. For every letter it chooses among the forms that letter has in the language: `a` can become `ạ`,
-never `o`. So it cannot add, drop or change a word, and the text keeps its length. `npm test` checks that with random input, for
-every language. These stay as they are, too: accents you typed yourself, letters you corrected back, web and mail addresses,
-`@names`, `#tags`, file names, `code`, and words that mix letters and digits. Somebody who types with accents anyway is left in peace: after two such words
+Only accents. The network does not write text: for every letter it chooses among the forms that letter has in the language. `a` can become `ạ`,
+never `o`. Take the accents away and the text is the same as before, letter for letter, and as long as before. `npm test` checks that with random input,
+for every language. **A wrong accent can still make another word**: the name Tom becomes `tôm`, a shrimp.
+
+These stay as you typed them: accents of any language, letters you corrected back, web and mail addresses and everything else of the form `x.y`, `@names`,
+`#tags`, paths, `code` and code between lines of three backticks, words that mix letters and digits, and letters whose accent is a character of its own
+(macOS sometimes writes them that way). While you type `adevarul.ro` háček cannot know yet that it is an address: it writes `adevărul`, and takes the accent back
+when the dot and the next letter come. The same happens with an `@`. Somebody who types with accents anyway is left in peace: after two such words
 háček stops touching their plain ones.
+
+## On your page
+
+- **Forms.** The last word gets its accents before a form is sent and before an Enter key reaches your code. If you send with a button of your own, call
+  `flush()` on what `attach()` returns. After every change the field fires an `input` event, so frameworks notice.
+- **Undo** works. After undo and redo nothing is written until the next key.
+- **A security policy** (CSP) must allow WebAssembly: `script-src https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src https://cdn.jsdelivr.net`, or `'self'`
+  in place of the address if you host the files yourself.
+- **Long texts** are done in pieces, about 6,000 characters a second, and the page stays usable meanwhile. `onchange` tells how many are `left`.
+- `attach()` takes a `<textarea>` or an `<input>` of type `text` or `search` and says so if it gets something else.
 
 ## How it works
 
@@ -98,7 +116,7 @@ háček stops touching their plain ones.
   the right, and answers with one mark per letter. It never sees your accents, and it can only choose marks that the letter can carry.
 - **Only the last letters are calculated again.** Every layer looks a fixed distance to both sides, so a key press changes a few
   dozen positions, and the rest is remembered. A test makes 400 random edits and compares every tenth with a fresh start, bit for bit.
-- **1131 bytes of WebAssembly** do the multiplying ([src/kernel.ts](src/kernel.ts)). No runtime, no framework: the code is 9 KB when packed.
+- **1131 bytes of WebAssembly** do the multiplying ([src/kernel.ts](src/kernel.ts)). No runtime, no framework: the code is 11 KB when packed.
 - **Calm while typing.** The word you are typing is left alone until you finish it. The three words before it may still change, after
   that they are settled. The next word is worth a lot (Vietnamese goes from 84.8% to 93.4%), a fourth one next to nothing (94.3% to 94.4%):
   `node bench/look.mjs vi`.
@@ -116,6 +134,7 @@ python data.py cs                 # about 11 minutes, 0.6 GB on the disk
 python train.py cs --minutes 25   # an RTX 3060 Ti; a stopped run goes on where it was
 python export.py cs               # writes models/cs.bin, 1.8 MB
 python lexicon.py cs              # what the bench needs
+python sources.py cs              # which Wikipedia articles its test paragraphs are from
 python fixture.py cs              # what `npm test` compares the browser code with
 node ../bench/bench.mjs cs --save # prints the numbers and puts the language on the page
 ```
@@ -125,9 +144,11 @@ Example sentences for the page go into `EXAMPLES` in [page/page.js](page/page.js
 ## What it cannot do
 
 - **No native speaker has checked it yet.** The numbers compare with text that people wrote, which also has mistakes in it. If something
-  looks wrong to you, [tell us](https://github.com/abdulashahbaz/hacek/issues/new). On the page, a tap on a word shows its other forms and a link to report it.
+  looks wrong to you, [tell us](https://github.com/abdulashahbaz/hacek/issues/new). On the page, a tap on a word (or Alt and the down arrow) shows its other forms and a link to report it.
 - Words that are the same without accents can both fit the sentence, and then it guesses. Rare names and slang are guesses, too.
 - The examples on the page are ones that come out right. `je suis tres decu`, for example, becomes `je suis très décu` instead of `déçu`.
+- A dot between two letters looks like an address. So abbreviations such as Romanian `î.Hr.` and `ș.a.` do not get their accents, and neither do the two words around a
+  full stop without a space after it (`qua.hom nay`). In our test paragraphs that costs Romanian 0.05 points and the others 0.02 or less.
 - One language at a time. A French word in a Czech text gets no French accents.
 - It writes `oe`, not `œ`, because it never changes the number of letters. The same is true for `ß` and `æ`.
 - It needs a browser with WebAssembly SIMD ([Chrome 91, Firefox 89, Safari 16.4](https://caniuse.com/wasm-simd) or newer). There is no fallback.
@@ -137,14 +158,18 @@ Example sentences for the page go into `EXAMPLES` in [page/page.js](page/page.js
 
 ## Others
 
-This is not a new idea, and not the first one in a browser. What is new here is the size, that it works while you type, and that you can
-retrain it in an evening.
+This is not a new idea, not the first one in a browser and not the first one that works while you type. What háček adds: nine languages with one small network each,
+that you can put on your own text field, and that you can retrain in an evening.
 
 - [Csanády and Lukács, 2022](https://arxiv.org/abs/2201.06757) ([code](https://github.com/aielte-research/Diacritics_restoration)):
   the closest relative, also a convolutional network that runs in the browser. Their model file is 10 MB and took about a day on four
   graphics cards. For Czech, Polish, Hungarian and Slovak.
 - [Náplava, Straka, Straňák and Hajič, 2018](https://aclanthology.org/L18-1247.pdf): the paper with the test set we use, twelve
   languages, recurrent networks of about 30 MB (a size given in the paper above), more accurate than ours in most languages.
+- [deasciifier.com](https://deasciifier.com/): Turkish, in the browser, converts while you type and shows a menu for corrections. The rules come from Deniz Yüret's
+  turkish-mode for Emacs. We have not compared the results.
+- [CzAccent](https://nlp.fi.muni.cz/cz_accent/) of Masaryk University: Czech, a text box whose text is sent to their server, also
+  [an interface for programs](https://nlp.fi.muni.cz/languageservices/). We have not compared the results.
 - [accentuate.us](https://cadhan.com/accentuate/index-en.html): a web service since 2010, once for 116 languages, since 2018 for three Gaelic
   languages, which háček does not have.
 - [aivivn-tone](https://github.com/iotayo/aivivn-tone): a Vietnamese contest entry in PyTorch.
@@ -157,6 +182,6 @@ The pages behind these links were opened on 28 December 2026.
 The code is [MIT](LICENSE). The models are [CC BY-SA 4.0](models/LICENSE.md), because they were trained on
 [Wikipedia text under CC BY-SA 4.0 and GFDL](https://dumps.wikimedia.org/legal.html), and Creative Commons asks
 [to pass that on](https://creativecommons.org/using-cc-licensed-works-for-ai-training-2/). What you write with them is yours.
-Article text comes from [FineWiki](https://huggingface.co/datasets/HuggingFaceFW/finewiki). Everyday test sentences:
+The paragraphs in `bench/text` are quotations from Wikipedia articles; `bench/text/*.sources.tsv` names the article and its address for each of them. Article text comes from [FineWiki](https://huggingface.co/datasets/HuggingFaceFW/finewiki). Everyday test sentences:
 [Tatoeba](https://tatoeba.org/en/downloads), CC BY 2.0 FR, downloaded by the bench. The page is set in Bricolage Grotesque by Mathieu
 Triay, [SIL Open Font License](page/fonts/OFL.txt), split into letters and accents by `tools/build-fonts.py`.

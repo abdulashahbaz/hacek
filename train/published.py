@@ -7,15 +7,21 @@ and Jan Hajič (http://hdl.handle.net/11234/1-2607, CC BY-NC-SA 4.0). data.py
 downloads it into data/, for measuring only: it is not used for training and it
 is not in this repository. The published numbers are the "alpha-word accuracy"
 in table 6 of https://aclanthology.org/L18-1247.pdf.
+
+Turkish is a special case. The table the authors strip accents with
+(https://github.com/arahusky/diacritics_restoration, data/diacritization_stripping_data.py)
+has no entry for the dotless ı, so their network could still see which i has a dot.
+Ours has to guess, because nobody without a Turkish keyboard types an ı. The line
+"tr" gives us the same help, the line "tr, i or ı unknown" is what háček really does.
 """
-import sys
+import json, re, sys
 
 import numpy as np
 import torch
 
 from data import DATA
 from export import ROOT, load, quantize_
-from letters import IGNORE
+from letters import IGNORE, LETTER_A, clean
 from model import predict
 from score import word_hits
 
@@ -27,23 +33,37 @@ PUBLISHED = dict(vi=(71.64, 97.55, 97.73), ro=(85.33, 97.99, 98.37), cs=(95.90, 
 
 def main(langs):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print("language     words   háček   published: most frequent form   network   network and language model")
+    print("                                 most frequent form            published: most        network and")
+    print("language                words    in our training text   háček   frequent form  network  language model")
     for lang in langs:
         net, ab, _ = load(ROOT / "runs" / lang / "final.pt", device)
         quantize_(net)
-        text = (DATA / lang / "lindat.txt").read_text(encoding="utf-8")
+        lex = json.loads((ROOT / "bench" / "lexicon" / f"{lang}.json").read_text(encoding="utf-8"))
+        text = clean((DATA / lang / "lindat.txt").read_text(encoding="utf-8"), lang)
         gap = max(net.reach) + 1
-        xs, ys, same = [], [], []
+        xs, ys, plains, counted = [], [], [], []
         for line in text.split("\n"):
             x, y = ab.encode(line)
             plain = ab.strip(line)
+            often = re.sub("[a-z]+", lambda m: lex.get(m[0], m[0]), plain)      # this text has no capitals
             xs += [x, np.zeros(gap, np.uint8)]
             ys += [y, np.full(gap, IGNORE, np.uint8)]
-            same += [np.fromiter((a == b for a, b in zip(line, plain)), bool, len(line)), np.ones(gap, bool)]
-        x, y, same = map(np.concatenate, (xs, ys, same))
-        hits = word_hits(x, y, predict(net, x, device), same)
-        a, b, c = PUBLISHED.get(lang, (0, 0, 0))
-        print(f"{lang:8} {len(hits):9,}  {100 * hits.mean():.2f}%                   {a:.2f}%             {b:.2f}%    {c:.2f}%", flush=True)
+            for out, guess in ((plains, plain), (counted, often)):
+                out += [np.fromiter((a == b for a, b in zip(line, guess)), bool, len(line)), np.ones(gap, bool)]
+        x, y, same, count_ok = map(np.concatenate, (xs, ys, plains, counted))
+        pred = predict(net, x, device)
+        nothing = np.full_like(y, IGNORE)
+
+        def row(label, known, published=""):
+            ours = word_hits(x, y, np.where(known, y, pred), same)
+            simple = word_hits(x, nothing, pred, count_ok | known)
+            print(f"{label:20} {len(ours):9,}      {100 * simple.mean():.2f}%             {100 * ours.mean():.2f}%   {published}", flush=True)
+
+        numbers = "       ".join(f"{v:.2f}%" for v in PUBLISHED[lang]) if lang in PUBLISHED else "not published"
+        an_i = (x == LETTER_A + 8) & (y != IGNORE) & (lang == "tr")
+        row(lang, an_i, numbers)
+        if lang == "tr":
+            row("tr, i or ı unknown", np.zeros_like(an_i), "not measured")
 
 
 if __name__ == "__main__":

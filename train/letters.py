@@ -122,6 +122,8 @@ def clean(text, lang=None):
     text = unicodedata.normalize("NFC", text)
     if lang == "ro":     # old Romanian keyboards wrote the Turkish letters
         text = text.translate(str.maketrans("şţŞŢ", "șțȘȚ"))
+    if lang == "tr":     # "İ".lower() in most programming languages is an i and a loose dot
+        text = text.replace("i\u0307", "i")
     return text.replace("\u00a0", " ").replace("\u200b", "").replace("\ufeff", "")
 
 

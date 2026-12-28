@@ -13,7 +13,7 @@ from collections import Counter
 import numpy as np
 
 from data import DATA
-from letters import FOREIGN, IGNORE, LETTER_A, UPPER, Alphabet
+from letters import FOREIGN, IGNORE, LETTER_A, UPPER, Alphabet, clean
 
 ROOT = DATA.parent
 SAMPLE = 150_000        # characters of held-out text in the repository
@@ -53,7 +53,7 @@ def count_words(ab, names=("articles", "talk", "books"), chunk=20_000_000):
 def most_frequent(ab, counts):
     best = {}
     for word, n in counts.items():
-        key = ab.strip(word) if ab.lang != "tr" else ab.strip(word)
+        key = ab.strip(word)
         if key not in best or n > best[key][1]:
             best[key] = (word, n)
     return {k: w for k, (w, _) in best.items()}
@@ -74,7 +74,7 @@ def main(lang):
     seen = set()
     for text in ("\n".join(lines), (DATA / lang / "tatoeba.txt").read_text(encoding="utf-8"),
                  (DATA / lang / "lindat.txt").read_text(encoding="utf-8") if (DATA / lang / "lindat.txt").exists() else ""):
-        seen.update(re.findall(r"[a-z]+", ab.strip(text).lower()))
+        seen.update(re.findall(r"[a-z]+", ab.strip(clean(text, lang)).lower()))
     small = {k: lex[k] for k in sorted(seen) if k in lex and lex[k] != k}
     (ROOT / "bench" / "lexicon" / f"{lang}.json").write_text(json.dumps(small, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(lang, f"{len(lex):,} words in the training text, {len(small):,} accented ones needed by the bench, {len(lines)} paragraphs")

@@ -7,6 +7,8 @@ Type without accents. They come back.
 A small neural network for each language, trained by us from scratch, runs in your browser: Vietnamese, Czech, Polish, Romanian, Hungarian, Turkish, French, Spanish and Portuguese. `toi khong biet` becomes
 `tôi không biết` while you type. Nothing is sent anywhere, and after the first visit it works without a connection.
 
+**[Try it in the browser](https://abdulashahbaz.github.io/hacek/)**
+
 **On your own text field** (one line, no dependencies):
 
 ```html

@@ -24,6 +24,11 @@ class Field {
   type = "textarea";
   keys(s) { for (const c of s) this.put(c); }
   set(value) { this.value = value; this.setSelectionRange(value.length, value.length); }
+  // a field with the focus is written to by execCommand, and that moves the caret
+  focus() {
+    this.ownerDocument.activeElement = this;
+    this.ownerDocument.execCommand = (name, _, s) => { assert.equal(name, "insertText"); this.put(s); return true; };
+  }
   hear(name, e = {}) { this.heard[name].forEach((f) => f(e)); }
   back(n = 1) { for (; n > 0; n--) { if (this.selectionStart === this.selectionEnd) this.selectionStart--; this.put("", "deleteContentBackward"); } }
 }
@@ -140,14 +145,21 @@ test("with look: 0 only the word before the last one is written, once", () => {
 });
 
 test("the caret and the selection stay where they were", () => {
-  const [f, h] = make();
-  f.keys("toi khong");
-  f.setSelectionRange(2, 5);
-  h.flush();
-  assert.deepEqual([f.selectionStart, f.selectionEnd], [2, 5]);
-  f.setSelectionRange(3, 3);
-  f.keys(" cung");                       // in the middle
-  assert.equal(f.selectionEnd, 8);
+  for (const focus of [true, false]) {
+    const [f, h] = make();
+    if (focus) f.focus();
+    f.keys("toi khong");
+    assert.equal(f.value, "tôi khong");
+    assert.equal(f.selectionEnd, 9);
+    f.setSelectionRange(2, 5);
+    h.flush();
+    assert.equal(f.value, "tôi không");
+    assert.deepEqual([f.selectionStart, f.selectionEnd], [2, 5]);
+    f.setSelectionRange(3, 3);
+    f.keys(" cung ");                      // in the middle
+    assert.equal(f.value, "tôi cũng  không");
+    assert.equal(f.selectionEnd, 9);
+  }
 });
 
 test("the page hears an input event for every change", () => {
@@ -194,7 +206,7 @@ test("accents that were in the field before belong to the person, foreign ones t
 
 test("addresses and code: accents are taken back as soon as the dot or the @ shows what it is", async () => {
   for (const [lang, text] of [["ro", "citeste adevarul.ro"], ["es", "mira espana.es/politica"], ["pt", "leia publico.pt"], ["vi", "gui hoc.tieng.viet.voi.toi@gmail.com"],
-    ["vi", "gui toi@"], ["vi", "viet `ten khong biet`"]]) {
+    ["vi", "gui toi@"], ["vi", "gui hoc-tieng-viet-voi-toi-nhe@gmail.com"], ["vi", "viet `ten khong biet viet mot hai ba bon nam`"]]) {
     const h = await of(lang), [f, a] = make({}, h), start = text.indexOf(" ") + 1;
     f.keys(text);
     assert.equal(f.value.slice(start), text.slice(start));

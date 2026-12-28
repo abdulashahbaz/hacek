@@ -33,6 +33,17 @@ function one(lang, h) {
     }
   });
 
+  test(`${lang}: nothing, one, two, three and four letters`, () => {
+    const short = JSON.parse(readFileSync(file, "utf8")).filter((c) => c.typed.length < 5);
+    assert.deepEqual([...new Set(short.map((c) => c.typed.length))].sort(), [1, 2, 3, 4]);
+    for (const c of short) {
+      h.read(""); assert.equal(h.restore(c.typed), c.torch);                            // from an empty field
+      h.restore(`${c.typed} and more`); assert.equal(h.restore(c.typed), c.torch);      // and after deleting
+      for (let i = 0; i < c.typed.length; i++) assert.ok(Math.abs(Math.max(...h.choices.get(c.typed[i])?.map(([m]) => h.net.score(i, i + 1)[m]) ?? [c.scores[i]]) - c.scores[i]) < 0.01);
+    }
+    assert.equal(h.restore(""), "");
+  });
+
   test(`${lang}: 400 random edits, each time the same as starting fresh`, async () => {
     const fresh = await load(lang), roll = dice(7), letters = "abcdeghiklmnoprstuvyz   .,ABT";
     let text = "";

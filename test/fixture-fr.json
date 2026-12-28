@@ -642,5 +642,175 @@
    -10000.0,
    6.214
   ]
+ },
+ {
+  "typed": "c",
+  "torch": "c",
+  "scores": [
+   2.805
+  ]
+ },
+ {
+  "typed": "ch",
+  "torch": "ch",
+  "scores": [
+   2.834,
+   -10000.0
+  ]
+ },
+ {
+  "typed": "cha",
+  "torch": "cha",
+  "scores": [
+   3.095,
+   -10000.0,
+   2.737
+  ]
+ },
+ {
+  "typed": "chat",
+  "torch": "chat",
+  "scores": [
+   3.911,
+   -10000.0,
+   3.189,
+   -10000.0
+  ]
+ },
+ {
+  "typed": "c",
+  "torch": "c",
+  "scores": [
+   2.805
+  ]
+ },
+ {
+  "typed": "co",
+  "torch": "co",
+  "scores": [
+   1.409,
+   2.603
+  ]
+ },
+ {
+  "typed": "cou",
+  "torch": "cou",
+  "scores": [
+   2.552,
+   2.456,
+   3.563
+  ]
+ },
+ {
+  "typed": "cour",
+  "torch": "cour",
+  "scores": [
+   2.444,
+   4.505,
+   5.631,
+   -10000.0
+  ]
+ },
+ {
+  "typed": "p",
+  "torch": "p",
+  "scores": [
+   -10000.0
+  ]
+ },
+ {
+  "typed": "ph",
+  "torch": "ph",
+  "scores": [
+   -10000.0,
+   -10000.0
+  ]
+ },
+ {
+  "typed": "pho",
+  "torch": "pho",
+  "scores": [
+   -10000.0,
+   -10000.0,
+   2.108
+  ]
+ },
+ {
+  "typed": "phot",
+  "torch": "phot",
+  "scores": [
+   -10000.0,
+   -10000.0,
+   3.398,
+   -10000.0
+  ]
+ },
+ {
+  "typed": "E",
+  "torch": "E",
+  "scores": [
+   3.042
+  ]
+ },
+ {
+  "typed": "En",
+  "torch": "En",
+  "scores": [
+   3.715,
+   -10000.0
+  ]
+ },
+ {
+  "typed": "Ens",
+  "torch": "Ens",
+  "scores": [
+   6.713,
+   -10000.0,
+   -10000.0
+  ]
+ },
+ {
+  "typed": "Ense",
+  "torch": "Ense",
+  "scores": [
+   6.039,
+   -10000.0,
+   -10000.0,
+   3.282
+  ]
+ },
+ {
+  "typed": "G",
+  "torch": "G",
+  "scores": [
+   -10000.0
+  ]
+ },
+ {
+  "typed": "Gu",
+  "torch": "Gu",
+  "scores": [
+   -10000.0,
+   2.968
+  ]
+ },
+ {
+  "typed": "Gue",
+  "torch": "Gue",
+  "scores": [
+   -10000.0,
+   3.357,
+   2.514
+  ]
+ },
+ {
+  "typed": "Guer",
+  "torch": "Guer",
+  "scores": [
+   -10000.0,
+   2.974,
+   3.871,
+   -10000.0
+  ]
  }
 ]

@@ -642,5 +642,175 @@
    -10000.0,
    -10000.0
   ]
+ },
+ {
+  "typed": "W",
+  "torch": "W",
+  "scores": [
+   -10000.0
+  ]
+ },
+ {
+  "typed": "Wi",
+  "torch": "Wi",
+  "scores": [
+   -10000.0,
+   -10000.0
+  ]
+ },
+ {
+  "typed": "Wie",
+  "torch": "Wie",
+  "scores": [
+   -10000.0,
+   -10000.0,
+   0.74
+  ]
+ },
+ {
+  "typed": "Wiez",
+  "torch": "Więż",
+  "scores": [
+   -10000.0,
+   -10000.0,
+   1.017,
+   1.668
+  ]
+ },
+ {
+  "typed": "N",
+  "torch": "N",
+  "scores": [
+   2.331
+  ]
+ },
+ {
+  "typed": "Na",
+  "torch": "Na",
+  "scores": [
+   3.232,
+   1.07
+  ]
+ },
+ {
+  "typed": "Nas",
+  "torch": "Nas",
+  "scores": [
+   5.113,
+   3.076,
+   2.201
+  ]
+ },
+ {
+  "typed": "Nast",
+  "torch": "Nast",
+  "scores": [
+   4.561,
+   4.619,
+   2.743,
+   -10000.0
+  ]
+ },
+ {
+  "typed": "n",
+  "torch": "n",
+  "scores": [
+   2.6
+  ]
+ },
+ {
+  "typed": "na",
+  "torch": "na",
+  "scores": [
+   3.811,
+   1.309
+  ]
+ },
+ {
+  "typed": "nal",
+  "torch": "nal",
+  "scores": [
+   2.791,
+   1.069,
+   1.28
+  ]
+ },
+ {
+  "typed": "nale",
+  "torch": "nale",
+  "scores": [
+   3.588,
+   3.086,
+   1.765,
+   3.606
+  ]
+ },
+ {
+  "typed": "p",
+  "torch": "p",
+  "scores": [
+   -10000.0
+  ]
+ },
+ {
+  "typed": "pr",
+  "torch": "pr",
+  "scores": [
+   -10000.0,
+   -10000.0
+  ]
+ },
+ {
+  "typed": "pro",
+  "torch": "pro",
+  "scores": [
+   -10000.0,
+   -10000.0,
+   1.804
+  ]
+ },
+ {
+  "typed": "prop",
+  "torch": "prop",
+  "scores": [
+   -10000.0,
+   -10000.0,
+   3.602,
+   -10000.0
+  ]
+ },
+ {
+  "typed": "N",
+  "torch": "N",
+  "scores": [
+   2.331
+  ]
+ },
+ {
+  "typed": "No",
+  "torch": "No",
+  "scores": [
+   3.893,
+   2.302
+  ]
+ },
+ {
+  "typed": "Nov",
+  "torch": "Nov",
+  "scores": [
+   4.274,
+   3.152,
+   -10000.0
+  ]
+ },
+ {
+  "typed": "Novo",
+  "torch": "Novo",
+  "scores": [
+   4.642,
+   3.726,
+   -10000.0,
+   2.978
+  ]
  }
 ]

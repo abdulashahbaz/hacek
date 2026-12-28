@@ -12,4 +12,5 @@ test("the page notices when somebody types another language", () => {
     assert.ok(g.lead >= 14, `${text}: ${g.lead}`);
   }
   assert.equal(guess("zzz qqq"), null);
+  assert.equal(guess("dekuji, uvidime se zitra vecer", ["cs", "xx"]).lang, "cs");      // a language that is not in the table never wins
 });

@@ -51,7 +51,7 @@ Words right out of 100, in text the networks have not seen. Words that need no a
 | Spanish | 86.62 | 95.75 | **98.70** | 91 | 97.68 | 99.01 | **99.48** |
 | Portuguese | 83.28 | 96.37 | **99.02** | 93 | 98.65 | 98.12 | **99.28** |
 
-`node bench/bench.mjs` prints this table in about 8 minutes. "Most frequent form" always writes a word the way it is written most often in
+`node bench/bench.mjs` prints this table in about 8 minutes (Tatoeba grows, so a fresh download moves the everyday numbers a little). "Most frequent form" always writes a word the way it is written most often in
 the same training text: the simplest thing that works. Everyday sentences come from Tatoeba, the others are paragraphs of Wikipedia articles that were
 kept out of the training. A word counts only if every letter in it is right. "Chat style" is the same sentences without capitals and without `. , ! ? ¿ ¡`
 (`node bench/bench.mjs --chat`).
@@ -120,7 +120,7 @@ python fixture.py cs              # what `npm test` compares the browser code wi
 node ../bench/bench.mjs cs --save # prints the numbers and puts the language on the page
 ```
 
-Vietnamese was trained for 60 minutes, every other language for 25. The training needs less than 4 GB of graphics memory.
+Example sentences for the page go into `EXAMPLES` in [page/page.js](page/page.js). Vietnamese was trained for 60 minutes, every other language for 25. The training needs less than 4 GB of graphics memory.
 
 ## What it cannot do
 

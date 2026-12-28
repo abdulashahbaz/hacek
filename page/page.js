@@ -1,5 +1,5 @@
 import { attach, isLetter, load } from "../src/hacek.js";
-import { guess } from "../src/guess.js";
+import { guess, knows } from "../src/guess.js";
 import { RESULTS } from "./results.js";
 
 const $ = (s) => document.querySelector(s);
@@ -82,7 +82,7 @@ async function ready(l) {
 
 // ---- another language than the chosen one? ----
 function suggest(text) {
-  const g = demo === playing ? null : guess(text, langs), other = g && g.lang !== lang && g.lead >= 14;
+  const g = demo === playing || !knows(lang) ? null : guess(text, langs), other = g && g.lang !== lang && g.lead >= 14;
   hint.hidden = !other;
   if (!other) return;
   if (g.lang === "en") return hint.replaceChildren("That looks like English, which has no accents to put back.");
@@ -132,7 +132,8 @@ field.addEventListener("input", () => { if (!handle) letters.textContent = field
 // ---- the page shows what it does until somebody touches it ----
 const example = (on) => document.documentElement.classList.toggle("example", on);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function play(text = EXAMPLES[lang][shown++ % EXAMPLES[lang].length]) {
+async function play(text = EXAMPLES[lang]?.[shown++ % EXAMPLES[lang].length]) {
+  if (!text) return;                 // a new language without examples
   const me = playing = ++demo;
   example(true);
   field.value = "";

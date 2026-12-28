@@ -29,7 +29,7 @@ UNSPLIT = {"đ": ("d", "stroke"), "ł": ("l", "stroke"), "ı": ("i", "dotless")}
 # Input numbers. 0 means "outside the text".
 OTHER, SPACE, NEWLINE, DIGIT, FOREIGN = 1, 2, 3, 4, 5
 PUNCT = {".": 6, ",": 7, "!": 8, "?": 9, "'": 10, "’": 10, "‘": 10, '"': 11, "“": 11, "”": 11, "„": 11,
-         "«": 11, "»": 11, "-": 12, "–": 12, "—": 12, "(": 13, ")": 14, ":": 15, ";": 16, "/": 17, "…": 6}
+         "«": 11, "»": 11, "-": 12, "–": 12, "\u2014": 12, "(": 13, ")": 14, ":": 15, ";": 16, "/": 17, "…": 6}
 LETTER_A = 18              # a..z are 18..43
 VOCAB = LETTER_A + 26
 UPPER = 0x80               # added to the input number of a capital letter

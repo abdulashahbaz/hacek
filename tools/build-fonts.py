@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT / "train"))
 from letters import LANGUAGES, split  # noqa: E402
 
 ACCENTED = sorted({c for _, _, s in LANGUAGES.values() for c in s + s.upper()} | {"İ", "ı"})
-KEEP = "".join(map(chr, range(32, 127))) + "".join(ACCENTED) + "œŒæÆäöüßñ«»„“”‘’…·–—→←↑↓×¿¡©°%\u00a0ḱ"
+KEEP = "".join(map(chr, range(32, 127))) + "".join(ACCENTED) + "œŒæÆäöüßñ«»„“”‘’…·–\u2014→←↑↓×¿¡©°%\u00a0ḱ"
 WEIGHT = 700
 
 

@@ -1,7 +1,8 @@
 The code of hacek is MIT. The files in this folder are not.
 
-They were trained on Wikipedia articles and talk pages, written by the
-contributors of Wikipedia and licensed CC BY-SA 4.0 and GFDL
+They were trained on Wikipedia articles and talk pages and on Wikiquote,
+Wikivoyage, Wikibooks and (Vietnamese only) Wikisource, written by their
+contributors and licensed CC BY-SA 4.0 and GFDL
 (https://dumps.wikimedia.org/legal.html). Whether trained weights are an
 adaptation of the text is not settled law. Creative Commons writes that models
 based on ShareAlike works should carry the same licence when they are shared

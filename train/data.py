@@ -147,7 +147,7 @@ def strip_wikitext(s):
     lines = []
     for line in s.split("\n"):
         # a signature starts with a link to a user page: cut from there on
-        line = re.split(r"(?:--\s*|—\s*|–\s*)?(?:'''?)?\[\[\s*:?\s*(?:User|Thành viên|Utilisateur|Utilisatrice|Usuario|Usuaria|"
+        line = re.split(r"(?:--\s*|\u2014\s*|–\s*)?(?:'''?)?\[\[\s*:?\s*(?:User|Thành viên|Utilisateur|Utilisatrice|Usuario|Usuaria|"
                         r"Usuário|Usuária|Wikipedysta|Wikipedystka|Wikipedista|Wikipedistka|Uživatel|Uživatelka|Utilizator|"
                         r"Kullanıcı|Szerkesztő|Redaktor|Redaktorka|Suradnik|Suradnica|Special|Đặc biệt)[^\]]*", line, flags=re.I)[0]
         line = re.sub(r"\[\[(?:[^\]|]*\|)?([^\]|]*)\]\]", r"\1", line)

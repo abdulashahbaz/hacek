@@ -5,7 +5,9 @@
 The test set is part of the corpus by Jakub Náplava, Milan Straka, Pavel Straňák
 and Jan Hajič (http://hdl.handle.net/11234/1-2607, CC BY-NC-SA 4.0). data.py
 downloads it into data/, for measuring only: it is not used for training and it
-is not in this repository. The published numbers are the "alpha-word accuracy"
+neither it nor its words are in this repository. "counted" (always the most
+frequent form) needs the training text from data.py; without it that column stays
+empty. The published numbers are the "alpha-word accuracy"
 in table 6 of https://aclanthology.org/L18-1247.pdf. Ours is measured on models/<lang>.bin.
 
 Turkish is a special case. The table the authors strip accents with
@@ -14,14 +16,15 @@ has no entry for the dotless ı, so their network could still see which i has a 
 Ours has to guess, because nobody without a Turkish keyboard types an ı. The line
 "tr" gives us the same help, the line "tr, i or ı unknown" is what háček really does.
 """
-import json, re, sys
+import re, sys
 
 import numpy as np
 import torch
 
 from data import DATA, LINDAT_IDS, fetch_lindat
-from export import ROOT, unpack
+from export import unpack
 from letters import IGNORE, LETTER_A, clean
+from lexicon import count_words, most_frequent
 from model import predict
 from score import word_hits
 
@@ -44,7 +47,8 @@ def main(langs):
         if not (DATA / lang / "lindat.txt").exists():
             (DATA / lang).mkdir(parents=True, exist_ok=True)
             fetch_lindat(ab, DATA / lang / "lindat.txt")
-        lex = json.loads((ROOT / "bench" / "lexicon" / f"{lang}.json").read_text(encoding="utf-8"))
+        have = (DATA / lang / "articles.x.bin").exists()
+        lex = most_frequent(ab, count_words(ab)) if have else {}
         text = clean((DATA / lang / "lindat.txt").read_text(encoding="utf-8"), lang)
         gap = max(net.reach) + 1
         xs, ys, plains, counted = [], [], [], []
@@ -63,7 +67,7 @@ def main(langs):
         def row(label, known, published=""):
             ours = word_hits(x, y, np.where(known, y, pred), same)
             simple = word_hits(x, nothing, pred, count_ok | known)
-            print(f"{label:20} {len(ours):9,}  {100 * simple.mean():.2f}%  {100 * ours.mean():.2f}%  {published}", flush=True)
+            print(f"{label:20} {len(ours):9,}  {f'{100 * simple.mean():.2f}%' if have else '   ?  '}  {100 * ours.mean():.2f}%  {published}", flush=True)
 
         numbers = "{:.2f}%   {:.2f}%           {:.2f}%   {:.2f}%".format(*PUBLISHED[lang])
         an_i = (x == LETTER_A + 8) & (y != IGNORE) & (lang == "tr")

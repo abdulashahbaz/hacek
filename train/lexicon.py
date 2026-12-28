@@ -71,16 +71,21 @@ def wiki_sample(ab):
     return [l for i, l in enumerate(lines) if i not in known]
 
 
+def small_lexicon(ab, lex, *texts):
+    """Only the words of these texts that have an accent in their most frequent form."""
+    need = set()
+    for text in texts:
+        need.update(re.findall(r"[a-z]+", ab.strip(clean(text, ab.lang)).lower()))
+    return {k: lex[k] for k in sorted(need) if k in lex and lex[k] != k}
+
+
 def main(lang):
     ab = Alphabet(lang)
     lex = most_frequent(ab, count_words(ab))
     lines = wiki_sample(ab)
     (ROOT / "bench" / "text" / f"{lang}.wiki.txt").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
-    seen = set()
-    for text in ("\n".join(lines), (DATA / lang / "tatoeba.txt").read_text(encoding="utf-8"),
-                 (DATA / lang / "lindat.txt").read_text(encoding="utf-8") if (DATA / lang / "lindat.txt").exists() else ""):
-        seen.update(re.findall(r"[a-z]+", ab.strip(clean(text, lang)).lower()))
-    small = {k: lex[k] for k in sorted(seen) if k in lex and lex[k] != k}
+    # not the words of the published test set: its licence is CC BY-NC-SA. published.py counts for itself
+    small = small_lexicon(ab, lex, "\n".join(lines), (DATA / lang / "tatoeba.txt").read_text(encoding="utf-8"))
     (ROOT / "bench" / "lexicon" / f"{lang}.json").write_text(json.dumps(small, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(lang, f"{len(lex):,} words in the training text, {len(small):,} accented ones needed by the bench, {len(lines)} paragraphs")
 

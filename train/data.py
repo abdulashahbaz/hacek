@@ -224,6 +224,8 @@ class Writer:
     def add(self, text):
         if self.ab.lang == "fr" and self.n % 2:      # œ is rare on phones, teach both
             text = text.replace("œ", "oe").replace("Œ", "Oe").replace("æ", "ae")
+        if self.ab.lang == "es" and self.n % 2:      # who skips accents skips these, too
+            text = text.replace("¿", "").replace("¡", "")
         x, y = self.ab.encode(text + "\n")
         self.x.write(x.tobytes())
         self.y.write(y.tobytes())

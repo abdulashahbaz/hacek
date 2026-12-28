@@ -169,6 +169,27 @@ test("the page: whoever just types gets their own text", { skip }, async () => {
   assert.equal(await p.value(), "tôi ");
 });
 
+test("the page: typing straight after choosing a language goes into the field", { skip }, async () => {
+  const p = await thePage();
+  const pick = async (l) => {
+    const box = await p.evaluate(`(({ x, y }) => ({ x: x + 8, y: y + 8 }))(document.querySelector('.langs [data-lang=${l}]').getBoundingClientRect())`);
+    for (const type of ["mousePressed", "mouseReleased"]) await p.cdp("Input.dispatchMouseEvent", { type, ...box, button: "left", clickCount: 1 });
+    await p.until(`document.querySelector("#field").lang === "${l}"`);
+  };
+  await pick("ro");
+  await p.until(`document.querySelector("#field").value.length > 4`);          // its example is running
+  await p.type("maine ");
+  assert.equal(await p.value(), "mâine ");
+  await pick("cs");                                                           // now with a text of one's own
+  await p.type("prilis ");
+  assert.match(await p.value(), /^\S+ příliš $/);
+  assert.equal(await p.evaluate(`document.activeElement.id`), "field");
+  // the space bar still presses the button
+  await p.evaluate(`document.querySelector('.langs [data-lang=pl]').focus()`);
+  await p.key(" ");
+  assert.match(await p.value(), /^\S+ příliš $/);
+});
+
 test("the page: accents of other languages are drawn, and changing the language keeps what a person typed", { skip }, async () => {
   const p = await thePage("#fr");
   await p.press("Shift", 16);

@@ -193,15 +193,16 @@ function stopDemo() { demo++; example(false); }
 field.addEventListener("pointerdown", ownText);
 // whoever just begins to type means the field, wherever they are on the page
 const writes = (e) => (e.key.length === 1 ? !(e.ctrlKey || e.metaKey || e.altKey) || e.getModifierState("AltGraph") : /^(Backspace|Delete|Process|Unidentified|Dead)$/.test(e.key));
+const LANGUAGE = ".langs button";      // a click on a language leaves the focus there
 document.addEventListener("keydown", (e) => {
-  const at = document.activeElement, free = at === document.body && document.documentElement.classList.contains("example") && e.key !== " ";
+  const at = document.activeElement, free = e.key !== " " && (at === document.body ? document.documentElement.classList.contains("example") : at.matches(LANGUAGE));
   if (!writes(e) || (at !== field && !free)) return;
   ownText();
   if (free) field.focus({ preventScroll: true });
 }, true);
 document.addEventListener("paste", (e) => {
   const at = document.activeElement;
-  if (at !== field && at !== document.body) return;
+  if (at !== field && at !== document.body && !at.matches(LANGUAGE)) return;
   ownText();
   if (at !== field) { field.focus(); document.execCommand("insertText", false, e.clipboardData.getData("text")); e.preventDefault(); }
 }, true);

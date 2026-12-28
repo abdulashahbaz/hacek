@@ -13,6 +13,7 @@ from collections import Counter
 import numpy as np
 
 from data import DATA
+from leaks import seen, split_sentences
 from letters import FOREIGN, IGNORE, LETTER_A, UPPER, Alphabet, clean
 
 ROOT = DATA.parent
@@ -63,7 +64,11 @@ def wiki_sample(ab):
     """Every k-th held-out paragraph, so that many articles are in it."""
     lines = [l for l in (DATA / ab.lang / "test.txt").read_text(encoding="utf-8").split("\n") if 60 <= len(l) <= 1200]
     step = max(1, int(sum(map(len, lines)) / SAMPLE))
-    return lines[::step]
+    lines = lines[::step]
+    # stock sentences stand in many articles: a paragraph with one from the training text is no test
+    where, sentences = zip(*((i, s) for i, l in enumerate(lines) for s in split_sentences(l)))
+    known = {i for i, v in zip(where, seen(ab, sentences)) if v}
+    return [l for i, l in enumerate(lines) if i not in known]
 
 
 def main(lang):
